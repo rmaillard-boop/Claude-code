@@ -98,6 +98,7 @@ export function TaskPanel(props: ITaskPanelProps): React.ReactElement {
       ...(field === 'projectId' && value !== current.projectId ? { predecessorId: undefined } : {})
     }));
     setErrors(current => ({ ...current, [field]: undefined }));
+    setMessage('');
   };
 
   const changes: TaskField[] = changedFields(original, fields);

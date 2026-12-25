@@ -1,19 +1,21 @@
-$accent: "[theme:themePrimary, default:#03787c]";
-$accent-dark: "[theme:themeDark, default:#025c5f]";
-$accent-light: "[theme:themeLighterAlt, default:#f0f9fa]";
-$text: "[theme:bodyText, default:#323130]";
-$subtle: "[theme:bodySubtext, default:#605e5c]";
-$border: "[theme:neutralQuaternaryAlt, default:#e1dfdd]";
-$surface: "[theme:bodyBackground, default:#ffffff]";
-
+// The production CSS minifier lowercases theme tokens inside border shorthands, which breaks them.
+// Tokens are safe as custom properties, so every color goes through one.
 .projectTasks {
+  --pt-accent: "[theme:themePrimary, default:#03787c]";
+  --pt-accent-dark: "[theme:themeDark, default:#025c5f]";
+  --pt-border: "[theme:neutralQuaternaryAlt, default:#e1dfdd]";
+  --pt-highlight: "[theme:neutralLighter, default:#f3f2f1]";
+  --pt-subtle: "[theme:bodySubtext, default:#605e5c]";
+  --pt-surface: "[theme:bodyBackground, default:#ffffff]";
+  --pt-text: "[theme:bodyText, default:#323130]";
+
   container-type: inline-size;
-  border-top: 4px solid $accent;
-  color: $text;
+  border-top: 4px solid var(--pt-accent);
+  color: var(--pt-text);
   padding-top: 24px;
 
   a {
-    color: $accent-dark;
+    color: var(--pt-accent-dark);
     font-weight: 600;
   }
 }
@@ -35,7 +37,7 @@ $surface: "[theme:bodyBackground, default:#ffffff]";
 }
 
 .subtitle {
-  color: $subtle;
+  color: var(--pt-subtle);
   margin: 4px 0 0;
 }
 
@@ -54,8 +56,8 @@ $surface: "[theme:bodyBackground, default:#ffffff]";
 }
 
 .summary {
-  background: $surface;
-  border: 1px solid $border;
+  background: var(--pt-surface);
+  border: 1px solid var(--pt-border);
   border-radius: 6px;
   color: inherit;
   cursor: pointer;
@@ -69,13 +71,13 @@ $surface: "[theme:bodyBackground, default:#ffffff]";
   }
 
   &:hover {
-    border-color: $accent;
+    border-color: var(--pt-accent);
   }
 
   &[aria-pressed="true"] {
-    background: $accent-light;
-    border-color: $accent;
-    box-shadow: inset 0 0 0 1px $accent;
+    background: var(--pt-highlight);
+    border-color: var(--pt-accent);
+    box-shadow: inset 0 0 0 1px var(--pt-accent);
   }
 }
 
@@ -86,8 +88,14 @@ $surface: "[theme:bodyBackground, default:#ffffff]";
 }
 
 .note {
-  color: $subtle;
+  color: var(--pt-subtle);
   margin: 16px 0;
+}
+
+.notice {
+  position: sticky;
+  top: 0;
+  z-index: 1;
 }
 
 .loading {
@@ -95,14 +103,14 @@ $surface: "[theme:bodyBackground, default:#ffffff]";
 }
 
 .empty {
-  border: 1px dashed $border;
+  border: 1px dashed var(--pt-border);
   border-radius: 6px;
   padding: 32px;
   text-align: center;
 }
 
 .group {
-  border: 1px solid $border;
+  border: 1px solid var(--pt-border);
   border-radius: 6px;
   margin-bottom: 24px;
   overflow: hidden;
@@ -110,8 +118,8 @@ $surface: "[theme:bodyBackground, default:#ffffff]";
 
 .groupHeader {
   align-items: baseline;
-  background: $accent-light;
-  border-bottom: 1px solid $border;
+  background: var(--pt-highlight);
+  border-bottom: 1px solid var(--pt-border);
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -125,7 +133,7 @@ $surface: "[theme:bodyBackground, default:#ffffff]";
 }
 
 .table {
-  background: $surface;
+  background: var(--pt-surface);
   border-collapse: collapse;
   width: 100%;
 
@@ -137,17 +145,17 @@ $surface: "[theme:bodyBackground, default:#ffffff]";
   }
 
   tbody tr + tr {
-    border-top: 1px solid $border;
+    border-top: 1px solid var(--pt-border);
   }
 
   thead th {
-    border-bottom: 1px solid $border;
+    border-bottom: 1px solid var(--pt-border);
     font-size: 12px;
     white-space: nowrap;
   }
 
   progress {
-    accent-color: $accent;
+    accent-color: var(--pt-accent);
     display: block;
     height: 8px;
     width: 72px;
@@ -176,7 +184,7 @@ $surface: "[theme:bodyBackground, default:#ffffff]";
   button {
     background: none;
     border: 0;
-    color: $accent-dark;
+    color: var(--pt-accent-dark);
     cursor: pointer;
     font: inherit;
     font-weight: 600;
@@ -237,7 +245,7 @@ $surface: "[theme:bodyBackground, default:#ffffff]";
   }
 
   .table tbody td::before {
-    color: $subtle;
+    color: var(--pt-subtle);
     content: attr(data-label) ": ";
     font-size: 12px;
   }

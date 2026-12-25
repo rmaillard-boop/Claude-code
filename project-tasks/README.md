@@ -18,7 +18,7 @@ npm run build
 ## Deploy
 
 1. Upload `project-tasks.sppkg` to the tenant app catalog and enable it. To limit it to one site, don't add it to all sites. Add the app from that site's contents instead.
-2. Add the **Project Tasks** web part to a page. Use a full-width or one-column section.
+2. Add the **Project Tasks** web part to a page. Use a one-column section.
 3. Link to one project with `?ProjectID=PRJ-1001` (project code) or `?ProjectID=21` (Projects item ID).
 
 For an update, raise `version` in `config/package-solution.json` before building.

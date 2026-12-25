@@ -112,7 +112,7 @@ export function ProjectTasks(props: IProjectTasksProps): React.ReactElement {
       </header>
 
       {/* The region stays mounted so that screen readers announce each new message. */}
-      <div role="status">
+      <div role="status" className={styles.notice}>
         {notice &&
           <MessageBar messageBarType={MessageBarType.success} onDismiss={() => setNotice('')} dismissButtonAriaLabel="Dismiss">
             {notice}

@@ -26,6 +26,10 @@ function setup(reply: (call: ICall) => IReply): { service: SharePointTaskService
   type Send = (url: string, configuration: unknown, options: { headers: Record<string, string>; body?: string }) => Promise<unknown>;
   const send = (method: string): Send =>
     async (url, _, options) => {
+      // The real client rejects a POST that has neither a content type nor a known OData version.
+      if (method === 'POST' && !options.headers['Content-Type'] && !options.headers['odata-version']) {
+        throw new Error('ISPHttpClientConfiguration.jsonRequest is enabled');
+      }
       const call: ICall = { method, url, headers: options.headers, body: options.body ? JSON.parse(options.body) : undefined };
       calls.push(call);
       const { status = 200, etag, json = {} } = url.endsWith('/TimeZone') ? PACIFIC : reply(call);

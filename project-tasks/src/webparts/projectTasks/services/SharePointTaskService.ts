@@ -36,6 +36,7 @@ const DELETE_ITEMS: number = 0x8;
 
 // The empty odata-version stops SPHttpClient from asking for OData 4, which rejects odata=nometadata.
 const READ_HEADERS: Record<string, string> = { Accept: 'application/json;odata=nometadata', 'odata-version': '' };
+// SPHttpClient rejects a POST without a Content-Type when odata-version is empty, even if it has no body.
 const WRITE_HEADERS: Record<string, string> = { ...READ_HEADERS, 'Content-Type': 'application/json;odata=nometadata' };
 
 interface IItem {
@@ -126,7 +127,7 @@ export class SharePointTaskService implements ITaskService {
     // the two calls isn't caught, but the task can still be restored from the recycle bin.
     const current: SPHttpClientResponse = await this._get(`${this._itemUrl(id)}?$select=Id`);
     if (current.headers.get('ETag') !== etag) throw new TaskConflictError();
-    await this._post(`${this._itemUrl(id)}/recycle()`, { headers: READ_HEADERS });
+    await this._post(`${this._itemUrl(id)}/recycle()`, { headers: WRITE_HEADERS });
   }
 
   private get _listUrl(): string {
