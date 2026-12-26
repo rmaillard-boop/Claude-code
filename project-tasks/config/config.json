@@ -9,10 +9,28 @@
           "manifest": "./src/webparts/projectTasks/ProjectTasksWebPart.manifest.json"
         }
       ]
+    },
+    "projects-web-part": {
+      "components": [
+        {
+          "entrypoint": "./lib/webparts/projects/ProjectsWebPart.js",
+          "manifest": "./src/webparts/projects/ProjectsWebPart.manifest.json"
+        }
+      ]
+    },
+    "time-entry-web-part": {
+      "components": [
+        {
+          "entrypoint": "./lib/webparts/timeEntry/TimeEntryWebPart.js",
+          "manifest": "./src/webparts/timeEntry/TimeEntryWebPart.manifest.json"
+        }
+      ]
     }
   },
   "externals": {},
   "localizedResources": {
-    "ProjectTasksWebPartStrings": "lib/webparts/projectTasks/loc/{locale}.js"
+    "ProjectTasksWebPartStrings": "lib/webparts/projectTasks/loc/{locale}.js",
+    "ProjectsWebPartStrings": "lib/webparts/projects/loc/{locale}.js",
+    "TimeEntryWebPartStrings": "lib/webparts/timeEntry/loc/{locale}.js"
   }
 }

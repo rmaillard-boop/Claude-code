@@ -3,7 +3,7 @@
   "solution": {
     "name": "project-tasks-client-side-solution",
     "id": "a99f1260-6e0f-419e-99a2-a726bc785b15",
-    "version": "1.0.1.0",
+    "version": "1.1.0.0",
     "includeClientSideAssets": true,
     "skipFeatureDeployment": true,
     "developer": {
@@ -15,10 +15,10 @@
     },
     "metadata": {
       "shortDescription": {
-        "default": "Create, edit and delete Project Task items"
+        "default": "Create, edit and delete projects, tasks and time entries"
       },
       "longDescription": {
-        "default": "A web part that lists project tasks by project, with create, edit and delete. It uses the signed-in user's SharePoint permissions."
+        "default": "Web parts for projects, project tasks and time entries, with create, edit and delete. They use the signed-in user's SharePoint permissions."
       },
       "screenshotPaths": [],
       "videoUrl": "",
@@ -27,9 +27,9 @@
     "features": [
       {
         "title": "Project Tasks",
-        "description": "Adds the Project Tasks web part.",
+        "description": "Adds the Projects, Project Tasks and Time Entry web parts.",
         "id": "b7a9db85-2782-4f11-bead-641ac1e5c623",
-        "version": "1.0.1.0"
+        "version": "1.1.0.0"
       }
     ]
   },
