@@ -1,26 +1,17 @@
 import * as React from 'react';
-import { DefaultButton, PrimaryButton } from '@fluentui/react/lib/Button';
-import { ComboBox, type IComboBoxOption } from '@fluentui/react/lib/ComboBox';
-import { Dropdown } from '@fluentui/react/lib/Dropdown';
-import { Link } from '@fluentui/react/lib/Link';
-import { MessageBar, MessageBarType } from '@fluentui/react/lib/MessageBar';
-import { Panel, PanelType } from '@fluentui/react/lib/Panel';
-import { Spinner } from '@fluentui/react/lib/Spinner';
-import { TextField } from '@fluentui/react/lib/TextField';
+import type { IComboBoxOption } from '@fluentui/react/lib/ComboBox';
+import type { IVersion } from '../../../shared/records';
+import { employeeChoices, type IRecordForm, RecordPanel } from '../../../shared/RecordPanel';
+import styles from '../../../shared/Records.module.scss';
 import {
-  changedFields,
   FIELD_LABELS,
-  formatDate,
   type ITask,
   type ITaskFields,
-  pickFields,
   predecessorCandidates,
-  type TaskErrors,
   type TaskField,
   validate
 } from '../model/tasks';
-import { type IFormOptions, type ITaskService, type ITaskVersion, TaskConflictError } from '../services/ITaskService';
-import styles from './ProjectTasks.module.scss';
+import type { IFormOptions, ITaskService } from '../services/ITaskService';
 
 export interface ITaskPanelProps {
   service: ITaskService;
@@ -49,276 +40,76 @@ const EMPTY: ITaskFields = {
   priority: ''
 };
 
-interface IConflict {
-  latest: ITaskVersion;
-  /** Fields that someone else changed. */
-  theirs: TaskField[];
-}
-
 export function TaskPanel(props: ITaskPanelProps): React.ReactElement {
   const { service, tasks, taskId, project, listUrl, onSaved, onDismiss } = props;
-  const [options, setOptions] = React.useState<IFormOptions>();
-  const [original, setOriginal] = React.useState<ITaskFields>(EMPTY);
-  const [etag, setEtag] = React.useState('');
-  const [fields, setFields] = React.useState<ITaskFields>(EMPTY);
-  const [errors, setErrors] = React.useState<TaskErrors>({});
-  const [message, setMessage] = React.useState('');
-  const [saving, setSaving] = React.useState(false);
-  const [conflict, setConflict] = React.useState<IConflict>();
-  const [confirmDiscard, setConfirmDiscard] = React.useState(false);
-  const isNew: boolean = taskId === undefined;
 
-  // The panel is mounted once per task, so later changes to the page's project filter don't reset it.
-  const initialProject = React.useRef(project.trim().toLowerCase());
-  React.useEffect(() => {
-    let active: boolean = true;
-    Promise.all([service.getFormOptions(), taskId === undefined ? undefined : service.getTask(taskId)]).then(
-      ([loadedOptions, version]) => {
-        if (!active) return;
-        const preselected = loadedOptions.projects.find(p =>
-          p.code.toLowerCase() === initialProject.current || String(p.id) === initialProject.current);
-        const start: ITaskFields = version
-          ? version.task
-          : { ...EMPTY, ...loadedOptions.defaults, projectId: preselected && preselected.id };
-        setOriginal(start);
-        setFields(start);
-        setEtag(version ? version.etag : '');
-        setOptions(loadedOptions);
-      },
-      reason => { if (active) setMessage(reason.message); }
-    );
-    return () => { active = false; };
-  }, [service, taskId]);
+  const loadOptions = React.useCallback(() => service.getFormOptions(), [service]);
+  const load = React.useCallback(async (id: number): Promise<IVersion<ITaskFields>> => {
+    const { task, etag } = await service.getTask(id);
+    return { fields: task, etag };
+  }, [service]);
 
-  const set = <K extends TaskField>(field: K, value: ITaskFields[K]): void => {
-    setFields(current => ({
-      ...current,
-      [field]: value,
-      // A predecessor belongs to the same project.
-      ...(field === 'projectId' && value !== current.projectId ? { predecessorId: undefined } : {})
-    }));
-    setErrors(current => ({ ...current, [field]: undefined }));
-    setMessage('');
+  const startNew = (options: IFormOptions): ITaskFields => {
+    const wanted: string = project.trim().toLowerCase();
+    const preselected = options.projects.find(p => p.code.toLowerCase() === wanted || String(p.id) === wanted);
+    return { ...EMPTY, ...options.defaults, projectId: preselected && preselected.id };
   };
 
-  const changes: TaskField[] = changedFields(original, fields);
-
-  const requestDismiss = (): void => {
-    if (saving) return;
-    if (options && changes.length) setConfirmDiscard(true);
-    else onDismiss();
-  };
-
-  const onSave = async (): Promise<void> => {
-    if (!options) return;
-    setConfirmDiscard(false);
-    setMessage('');
-    const found: TaskErrors = validate(fields, options.required);
-    setErrors(found);
-    if (Object.keys(found).length) {
-      setMessage('Fix the highlighted fields, then save again.');
-      return;
-    }
-    const name: string = fields.title.trim() || '(No name)';
-    if (!isNew && !changes.length) {
-      onDismiss();
-      return;
-    }
-    setSaving(true);
-    try {
-      if (taskId === undefined) await service.createTask(fields);
-      else await service.updateTask(taskId, etag, pickFields(fields, changes));
-      onSaved(isNew ? `"${name}" was created.` : `"${name}" was saved.`);
-    } catch (reason) {
-      if (reason instanceof TaskConflictError && taskId !== undefined) {
-        try {
-          const latest: ITaskVersion = await service.getTask(taskId);
-          setConflict({ latest, theirs: changedFields(original, latest.task) });
-        } catch (reloadReason) {
-          setMessage((reloadReason as Error).message);
-        }
-      } else {
-        setMessage((reason as Error).message);
-      }
-      setSaving(false);
-    }
-  };
-
-  /** Continues from the latest version, with or without this user's changes on top. */
-  const resolveConflict = (keepMine: boolean): void => {
-    if (!conflict) return;
-    const { latest } = conflict;
-    setOriginal(latest.task);
-    setEtag(latest.etag);
-    setFields(keepMine ? { ...latest.task, ...pickFields(fields, changes) } : latest.task);
-    setErrors({});
-    setConflict(undefined);
-  };
-
-  const describe = (field: TaskField, source: ITaskFields): string => {
-    const value: string | number | undefined = source[field];
-    if (value === undefined || value === '') return 'empty';
+  const describe = (field: TaskField, value: string | number, options: IFormOptions): string | undefined => {
     switch (field) {
-      case 'projectId': return options?.projects.find(p => p.id === value)?.code || String(value);
-      case 'assigneeId': return options?.employees.find(e => e.id === value)?.text || String(value);
+      case 'projectId': return options.projects.find(p => p.id === value)?.code;
+      case 'assigneeId': return options.employees.find(e => e.id === value)?.text;
       case 'predecessorId': return tasks.find(t => t.id === value)?.title || `Task ${value}`;
-      case 'startDate':
-      case 'dueDate':
-      case 'completedDate': return formatDate(String(value));
       case 'percentComplete': return `${value}%`;
-      default: return String(value);
+      default: return undefined;
     }
   };
 
-  const isRequired = (field: TaskField): boolean => !!options && options.required.includes(field);
-
-  const lookup = (field: 'projectId' | 'assigneeId' | 'predecessorId', choices: IComboBoxOption[]): React.ReactElement =>
-    <ComboBox
-      label={FIELD_LABELS[field]}
-      required={isRequired(field)}
-      options={isRequired(field) ? choices : [{ key: '', text: 'None' }, ...choices]}
-      selectedKey={fields[field] ?? (isRequired(field) ? null : '')}
-      onChange={(_, option) => { if (option) set(field, option.key === '' ? undefined : Number(option.key)); }}
-      errorMessage={errors[field]}
-      autoComplete="on"
-      allowFreeInput
-      useComboBoxAsMenuWidth
-      calloutProps={{ calloutMaxHeight: 320 }}
-    />;
-
-  const choice = (field: 'status' | 'taskStatus' | 'priority', values: string[]): React.ReactElement =>
-    <Dropdown
-      label={FIELD_LABELS[field]}
-      required={isRequired(field)}
-      options={(isRequired(field) || values.includes('') ? values : ['', ...values]).map(v => ({ key: v, text: v || 'None' }))}
-      selectedKey={fields[field]}
-      onChange={(_, option) => { if (option) set(field, String(option.key)); }}
-      errorMessage={errors[field]}
-    />;
-
-  const date = (field: 'startDate' | 'dueDate' | 'completedDate'): React.ReactElement =>
-    <TextField
-      type="date"
-      label={FIELD_LABELS[field]}
-      required={isRequired(field)}
-      value={fields[field]}
-      onChange={(_, value) => set(field, value || '')}
-      errorMessage={errors[field]}
-    />;
-
-  const locked: boolean = saving || !!conflict;
-
-  const renderForm = (formOptions: IFormOptions): React.ReactElement => {
+  const renderForm = (form: IRecordForm<ITaskFields, IFormOptions>): React.ReactNode => {
+    const { fields, original, options } = form;
     const predecessors: IComboBoxOption[] = predecessorCandidates(tasks, fields.projectId, taskId)
       .map(t => ({ key: t.id, text: t.title || `Task ${t.id}` }));
     if (fields.predecessorId !== undefined && !predecessors.some(p => p.key === fields.predecessorId)) {
       const known: ITask | undefined = tasks.find(t => t.id === fields.predecessorId);
       predecessors.push({ key: fields.predecessorId, text: known ? known.title : `Deleted task (${fields.predecessorId})` });
     }
-    return (
-      // A disabled fieldset doesn't stop Fluent's custom controls, so inert covers those too.
-      <div className={styles.form} ref={node => { if (node) node.toggleAttribute('inert', locked); }}>
-        {lookup('projectId', formOptions.projects.map(p => ({ key: p.id, text: p.text })))}
-        <TextField
-          label={FIELD_LABELS.title}
-          required={isRequired('title')}
-          value={fields.title}
-          onChange={(_, value) => set('title', value || '')}
-          errorMessage={errors.title}
-        />
-        <TextField
-          label={FIELD_LABELS.description}
-          required={isRequired('description')}
-          multiline
-          rows={4}
-          value={fields.description}
-          onChange={(_, value) => set('description', value || '')}
-          errorMessage={errors.description}
-        />
-        {lookup('assigneeId', formOptions.employees
-          .filter(e => e.active || e.id === original.assigneeId)
-          .map(e => ({ key: e.id, text: e.active ? e.text : `${e.text} (inactive)` })))}
-        <div className={styles.pair}>
-          {choice('status', formOptions.statuses)}
-          {choice('taskStatus', formOptions.taskStatuses)}
-          {choice('priority', formOptions.priorities)}
-          <TextField
-            type="number"
-            min={0}
-            max={100}
-            label={FIELD_LABELS.percentComplete}
-            required={isRequired('percentComplete')}
-            value={fields.percentComplete === undefined ? '' : String(fields.percentComplete)}
-            onChange={(_, value) => set('percentComplete', value ? Number(value) : undefined)}
-            errorMessage={errors.percentComplete}
-          />
-          {date('startDate')}
-          {date('dueDate')}
-          {date('completedDate')}
-        </div>
-        {lookup('predecessorId', predecessors)}
-        {taskId !== undefined &&
-          <Link href={`${listUrl}/DispForm.aspx?ID=${taskId}`} target="_blank" rel="noreferrer" data-interception="off">
-            Open in SharePoint for attachments and version history
-          </Link>}
+    return <>
+      {form.lookup('projectId', options.projects.map(p => ({ key: p.id, text: p.text })))}
+      {form.text('title')}
+      {form.text('description', true)}
+      {form.lookup('assigneeId', employeeChoices(options.employees, original.assigneeId))}
+      <div className={styles.pair}>
+        {form.choice('status', options.statuses)}
+        {form.choice('taskStatus', options.taskStatuses)}
+        {form.choice('priority', options.priorities)}
+        {form.number('percentComplete', { min: 0, max: 100 })}
+        {form.date('startDate')}
+        {form.date('dueDate')}
+        {form.date('completedDate')}
       </div>
-    );
+      {form.lookup('predecessorId', predecessors)}
+    </>;
   };
 
   return (
-    <Panel
-      isOpen
-      type={PanelType.medium}
-      headerText={isNew ? 'New task' : 'Edit task'}
-      closeButtonAriaLabel="Close"
-      onDismiss={requestDismiss}
-      isFooterAtBottom
-      onRenderFooterContent={() =>
-        <div className={styles.footer}>
-          <PrimaryButton text={saving ? 'Saving' : 'Save'} disabled={!options || locked} onClick={onSave} />
-          <DefaultButton text="Cancel" disabled={saving} onClick={requestDismiss} />
-        </div>}
-    >
-      <div role="alert">
-        {message && <MessageBar messageBarType={MessageBarType.error} isMultiline>{message}</MessageBar>}
-        {confirmDiscard &&
-          <MessageBar
-            messageBarType={MessageBarType.warning}
-            isMultiline
-            actions={
-              <div>
-                <DefaultButton text="Discard" onClick={onDismiss} />
-                <DefaultButton text="Keep editing" onClick={() => setConfirmDiscard(false)} />
-              </div>
-            }
-          >
-            Discard your changes?
-          </MessageBar>}
-        {conflict &&
-          <MessageBar
-            messageBarType={MessageBarType.warning}
-            isMultiline
-            actions={
-              <div>
-                <DefaultButton text="Keep my changes" onClick={() => resolveConflict(true)} />
-                <DefaultButton text="Use their version" onClick={() => resolveConflict(false)} />
-              </div>
-            }
-          >
-            Someone else changed this task while you were editing, so nothing was saved.
-            {conflict.theirs.length > 0 && <>
-              {' '}Their changes:
-              <ul className={styles.conflicts}>
-                {conflict.theirs.map(field =>
-                  <li key={field}>
-                    {FIELD_LABELS[field]}: {describe(field, conflict.latest.task)}
-                    {changes.includes(field) && ` (yours: ${describe(field, fields)})`}
-                  </li>)}
-              </ul>
-            </>}
-          </MessageBar>}
-      </div>
-      {options ? renderForm(options) : !message && <Spinner label="Loading" className={styles.loading} />}
-    </Panel>
+    <RecordPanel<ITaskFields, IFormOptions>
+      noun="task"
+      labels={FIELD_LABELS}
+      itemId={taskId}
+      listUrl={listUrl}
+      loadOptions={loadOptions}
+      load={load}
+      startNew={startNew}
+      validate={(fields, options) => validate(fields, options.required)}
+      create={fields => service.createTask(fields)}
+      update={(id, etag, changes) => service.updateTask(id, etag, changes)}
+      nameOf={fields => fields.title.trim() || '(No name)'}
+      describe={describe}
+      // A predecessor belongs to the same project.
+      adjust={(fields, changed) => changed === 'projectId' ? { ...fields, predecessorId: undefined } : fields}
+      renderForm={renderForm}
+      onSaved={onSaved}
+      onDismiss={onDismiss}
+    />
   );
 }
