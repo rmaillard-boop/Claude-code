@@ -1,0 +1,22 @@
+{
+  "@microsoft/generator-sharepoint": {
+    "whichFolder": "subdir",
+    "solutionName": "project-tasks",
+    "environment": "spo",
+    "packageManager": "npm",
+    "skipFeatureDeployment": true,
+    "useGulp": false,
+    "componentType": "webpart",
+    "template": "react",
+    "componentName": "Project Tasks",
+    "componentDescription": "Create, edit and delete Project Task items",
+    "plusBeta": false,
+    "isCreatingSolution": true,
+    "nodeVersion": "22.24.0",
+    "sdksVersions": {},
+    "version": "1.24.2",
+    "libraryName": "project-tasks",
+    "libraryId": "a99f1260-6e0f-419e-99a2-a726bc785b15",
+    "solutionShortDescription": "project-tasks description"
+  }
+}
