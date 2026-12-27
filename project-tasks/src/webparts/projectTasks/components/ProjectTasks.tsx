@@ -5,7 +5,7 @@ import { MessageBar, MessageBarType } from '@fluentui/react/lib/MessageBar';
 import { SearchBox } from '@fluentui/react/lib/SearchBox';
 import { Label } from '@fluentui/react/lib/Label';
 import { Spinner } from '@fluentui/react/lib/Spinner';
-import { formatDate, projectLink, todayIso } from '../../../shared/records';
+import { formatDate, todayIso } from '../../../shared/records';
 import styles from '../../../shared/Records.module.scss';
 import {
   attentionReason,
@@ -32,7 +32,7 @@ const SUMMARIES: { key: SummaryKey; label: string }[] = [
 type Editing = { mode: 'new' } | { mode: 'edit'; taskId: number } | undefined;
 
 export function ProjectTasks(props: IProjectTasksProps): React.ReactElement {
-  const { service, initialProject, listUrl, dashboardUrl, timeEntryUrl } = props;
+  const { service, initialProject, listUrl, dashboardUrl, timeEntryHref } = props;
   const [data, setData] = React.useState<ITaskList>();
   const [loadError, setLoadError] = React.useState('');
   const [notice, setNotice] = React.useState('');
@@ -106,8 +106,8 @@ export function ProjectTasks(props: IProjectTasksProps): React.ReactElement {
           {dashboardUrl && <a href={dashboardUrl} data-interception="off">Back to Project Dashboard</a>}
           {data && data.permissions.canAdd &&
             <PrimaryButton text="New task" onClick={() => setEditing({ mode: 'new' })} />}
-          {timeEntryUrl &&
-            <a href={selectedProject ? projectLink(timeEntryUrl, selectedProject) : timeEntryUrl} data-interception="off">Time Entry</a>}
+          {timeEntryHref &&
+            <a href={timeEntryHref(selectedProject)} data-interception="off">Time Entry</a>}
         </nav>
       </header>
 

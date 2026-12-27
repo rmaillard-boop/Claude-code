@@ -2,8 +2,10 @@ declare interface IProjectsWebPartStrings {
   PropertyPaneDescription: string;
   ListLabel: string;
   DefaultList: string;
-  TasksUrlLabel: string;
-  TimeEntryUrlLabel: string;
+  TasksListLabel: string;
+  DefaultTasksList: string;
+  TimeListLabel: string;
+  DefaultTimeList: string;
   ListNotFound: string;
 }
 

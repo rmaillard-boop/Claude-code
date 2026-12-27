@@ -23,7 +23,29 @@ export interface IProject extends IProjectFields {
 
 export type ProjectField = keyof IProjectFields;
 export type ProjectErrors = Errors<IProjectFields>;
-export type SummaryKey = 'open' | 'inProgress' | 'planned' | 'onHold' | 'pastEnd' | 'closed' | 'all';
+export type Flag = 'overdue' | 'onHold' | 'dueSoon' | 'noEndDate';
+
+export interface IProjectFilter {
+  search: string;
+  /** Empty for every status. */
+  status: string;
+  /** Empty for every manager. */
+  manager: string;
+  /** `any` keeps projects with at least one flag. Empty keeps all projects. */
+  attention: Flag | 'any' | '';
+}
+
+export const NO_FILTER: IProjectFilter = { search: '', status: '', manager: '', attention: '' };
+export const IN_PROGRESS: string = 'In Progress';
+export const COMPLETED: string = 'Completed';
+/** The order on the dashboard. A status that isn't here comes after these. */
+export const STATUS_ORDER: string[] = [IN_PROGRESS, 'Planned', 'On Hold', COMPLETED, 'Cancelled'];
+export const FLAG_LABELS: Record<Flag, string> = {
+  overdue: 'Overdue',
+  onHold: 'On hold',
+  dueSoon: 'Due within 30 days',
+  noEndDate: 'No end date'
+};
 
 export const FIELD_LABELS: Record<ProjectField, string> = {
   code: 'Project ID',
@@ -41,33 +63,56 @@ export const FIELD_LABELS: Record<ProjectField, string> = {
 };
 
 export const CANCELLED: string = 'Cancelled';
-const CLOSED: string[] = ['Completed', CANCELLED];
+const CLOSED: string[] = [COMPLETED, CANCELLED];
+const DUE_SOON_DAYS: number = 30;
 
 /** Whether a project status means that work has ended. */
 export function isClosedStatus(status: string): boolean {
   return CLOSED.includes(status);
 }
 
-export function isPastEnd(project: IProject, today: string): boolean {
-  return !isClosedStatus(project.status) && !!project.endDate && project.endDate < today;
-}
-
-export function matchesSummary(project: IProject, key: SummaryKey, today: string): boolean {
-  switch (key) {
-    case 'open': return !isClosedStatus(project.status);
-    case 'inProgress': return project.status === 'In Progress';
-    case 'planned': return project.status === 'Planned';
-    case 'onHold': return project.status === 'On Hold';
-    case 'pastEnd': return isPastEnd(project, today);
-    case 'closed': return isClosedStatus(project.status);
-    default: return true;
-  }
+/** The reasons an open project needs attention. Closed projects have none. */
+export function flagsOf(project: IProject, today: string): Flag[] {
+  if (isClosedStatus(project.status)) return [];
+  const flags: Flag[] = [];
+  if (project.endDate && project.endDate < today) flags.push('overdue');
+  if (project.status === 'On Hold') flags.push('onHold');
+  if (project.endDate && project.endDate >= today && project.endDate <= addDays(today, DUE_SOON_DAYS)) flags.push('dueSoon');
+  if (!project.endDate) flags.push('noEndDate');
+  return flags;
 }
 
 export function matchesSearch(project: IProject, search: string): boolean {
   const wanted: string = search.trim().toLowerCase();
-  return !wanted || [project.code, project.name, project.customerName, project.managerName]
+  return !wanted || [project.code, project.name, project.type, project.managerName]
     .some(v => v.toLowerCase().includes(wanted));
+}
+
+export function matchesAttention(project: IProject, attention: IProjectFilter['attention'], today: string): boolean {
+  if (!attention) return true;
+  const flags: Flag[] = flagsOf(project, today);
+  return attention === 'any' ? flags.length > 0 : flags.includes(attention);
+}
+
+/** Flagged projects first, then the earliest end date, then the name. */
+export function sortRegister(projects: IProject[], today: string): IProject[] {
+  const flagged = (p: IProject): number => flagsOf(p, today).length ? 0 : 1;
+  const end = (p: IProject): string => p.endDate || '9999';
+  return [...projects].sort((a, b) =>
+    flagged(a) - flagged(b) || end(a).localeCompare(end(b)) || a.name.localeCompare(b.name));
+}
+
+/** The statuses of these projects in dashboard order. */
+export function statusesOf(projects: IProject[]): string[] {
+  const rank = (status: string): number => (STATUS_ORDER.indexOf(status) + 1) || STATUS_ORDER.length + 1;
+  return Array.from(new Set(projects.map(p => p.status))).filter(Boolean)
+    .sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+}
+
+function addDays(day: string, days: number): string {
+  const date: Date = new Date(`${day}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
 }
 
 /** The next code in the PRJ-year-number series. The number runs on across years. */

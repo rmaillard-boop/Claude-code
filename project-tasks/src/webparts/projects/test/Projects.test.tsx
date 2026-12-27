@@ -1,45 +1,121 @@
 import * as React from 'react';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { setIconOptions } from '@fluentui/react/lib/Styling';
-import { Projects } from '../components/Projects';
+import { type IProjectsAppProps, ProjectsApp } from '../components/ProjectsApp';
+import { FakeTaskService, makeTask } from '../../projectTasks/test/fakes';
+import { FakeTimeService, makeEntry } from '../../timeEntry/test/fakes';
 import { FakeProjectService, makeProject } from './fakes';
 
 setIconOptions({ disableWarnings: true });
 const user = userEvent.setup();
 
-async function show(service: FakeProjectService, initialProject: string = ''): Promise<void> {
-  render(<Projects
-    service={service}
-    initialProject={initialProject}
+const TASKS = { service: new FakeTaskService([makeTask()]), listUrl: 'https://contoso.example/Lists/Tasks' };
+const TIME = { service: new FakeTimeService([makeEntry()]), listUrl: 'https://contoso.example/Lists/TimeEntry' };
+
+async function show(service: FakeProjectService, props: Partial<IProjectsAppProps> = {}): Promise<void> {
+  render(<ProjectsApp
+    projects={service}
+    tasks={TASKS}
+    time={TIME}
+    initialProject=""
     listUrl="https://contoso.example/Lists/Projects"
-    tasksUrl="/SitePages/Tasks.aspx"
+    {...props}
   />);
-  await screen.findByText('All projects');
+  await screen.findByRole('button', { name: /All projects/ });
 }
 
+async function goTo(hash: string): Promise<void> {
+  await act(async () => {
+    window.location.hash = hash;
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+  });
+}
+
+const codes = (): string[] => screen.getAllByRole('row').slice(1).map(row => within(row).getAllByRole('cell')[1].textContent || '');
+const card = (name: string): HTMLElement => within(screen.getByRole('group', { name: 'Project totals' })).getByRole('button', { name: accessibleName => accessibleName.includes(name) });
+
+const MIXED = (): FakeProjectService => new FakeProjectService([
+  makeProject(),
+  makeProject({ id: 1, code: 'PRJ-2028-001', status: 'Completed' }),
+  makeProject({ id: 2, code: 'PRJ-2029-002', managerName: 'Ana Ortiz', endDate: '2020-01-01' }),
+  makeProject({ id: 3, code: 'PRJ-2029-003', status: 'On Hold', type: 'Replacement', endDate: '' })
+]);
+
 describe('Projects', () => {
+  beforeEach(() => {
+    window.location.hash = '';
+    Element.prototype.scrollIntoView = jest.fn();
+  });
   afterEach(cleanup);
 
-  it('starts on open projects and links each one to its tasks', async () => {
-    await show(new FakeProjectService([makeProject(), makeProject({ id: 1, code: 'PRJ-2028-001', status: 'Completed' })]));
-    expect(screen.getByRole('link', { name: 'Tasks for PRJ-2030-021' }).getAttribute('href')).toBe('/SitePages/Tasks.aspx?ProjectID=PRJ-2030-021');
-    expect(screen.queryByText('PRJ-2028-001')).toBeNull();
-    await user.click(screen.getByRole('button', { name: /Closed/ }));
-    expect(screen.getByText('PRJ-2028-001')).toBeTruthy();
+  it('opens on the dashboard, with every project and the flagged ones first', async () => {
+    await show(MIXED());
+    expect(screen.getByRole('heading', { name: 'Project Dashboard' })).toBeTruthy();
+    expect(codes()).toEqual(['PRJ-2029-002', 'PRJ-2029-003', 'PRJ-2030-021', 'PRJ-2028-001']);
+    expect(['All projects', 'In progress', 'Completed', 'Needs attention'].map(name => card(name).textContent))
+      .toEqual(['4All projects', '2In progress', '1Completed', '2Needs attention']);
   });
 
-  it('shows the project from the URL whatever its status, by code or item ID', async () => {
-    const service: FakeProjectService = new FakeProjectService([makeProject(), makeProject({ id: 1, code: 'PRJ-2028-009', status: 'Completed' })]);
-    await show(service, '1');
-    expect(screen.getByText('PRJ-2028-009')).toBeTruthy();
-    expect(screen.queryByText('PRJ-2030-021')).toBeNull();
+  it('counts the cards within the search and manager, and sets the other filters from them', async () => {
+    await show(MIXED());
+    await user.selectOptions(screen.getByLabelText('Manager'), 'Kim Park');
+    await user.click(card('Completed'));
+    expect(codes()).toEqual(['PRJ-2028-001']);
+    expect(card('All projects').textContent).toBe('3All projects');
+    await user.click(card('Needs attention'));
+    expect((screen.getByLabelText('Status') as HTMLSelectElement).value).toBe('');
+    expect(codes()).toEqual(['PRJ-2029-003']);
+    await user.click(card('All projects'));
+    await user.type(screen.getByLabelText('Search projects'), 'replacement');
+    expect(codes()).toEqual(['PRJ-2029-003']);
+    expect(card('In progress').textContent).toBe('0In progress');
+  });
+
+  it('turns a flag filter on and off, and clears filters that match nothing', async () => {
+    await show(MIXED());
+    await user.click(screen.getByRole('button', { name: 'Overdue · 1' }));
+    expect(codes()).toEqual(['PRJ-2029-002']);
+    await user.click(screen.getByRole('button', { name: 'Overdue · 1' }));
+    expect(codes()).toHaveLength(4);
+    await user.type(screen.getByLabelText('Search projects'), 'nothing like this');
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(codes()).toHaveLength(4);
+  });
+
+  it('shows the project from the URL by item ID', async () => {
+    await show(MIXED(), { initialProject: '1' });
+    expect(codes()).toEqual(['PRJ-2028-001']);
+  });
+
+  it('opens tasks and time in the same tab, and keeps the filters on the way back', async () => {
+    await show(new FakeProjectService([makeProject({ code: 'PRJ-1001' }), makeProject({ id: 1, code: 'PRJ-1002', status: 'Completed' })]));
+    await user.click(card('In progress'));
+    const tasks: HTMLElement = screen.getByRole('link', { name: 'Tasks for PRJ-1001' });
+    expect(tasks.getAttribute('target')).toBeNull();
+    await goTo(tasks.getAttribute('href')!);
+    expect(await screen.findByText('Inspect flashing')).toBeTruthy();
+    expect(screen.queryByText('Project Dashboard')).toBeNull();
+    expect(document.activeElement?.contains(screen.getByRole('heading', { name: 'Project Tasks' }))).toBe(true);
+    await goTo(screen.getByRole('link', { name: 'Time Entry' }).getAttribute('href')!);
+    expect(await screen.findByRole('rowheader', { name: /Dec 10, 2026/ })).toBeTruthy();
+    expect(TIME.service.filters[TIME.service.filters.length - 1]).toMatchObject({ projectId: 21, month: '' });
+    await goTo(screen.getByRole('link', { name: 'Back to Project Dashboard' }).getAttribute('href')!);
+    await screen.findByRole('button', { name: /All projects/ });
+    expect(codes()).toEqual(['PRJ-1001']);
+  });
+
+  it('still shows the dashboard when another list can\'t be opened', async () => {
+    await show(MIXED(), { tasks: undefined });
+    await goTo('#/tasks/PRJ-2030-021');
+    expect(screen.getByText(/project tasks list couldn't be opened/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Back to Project Dashboard' })).toBeTruthy();
   });
 
   it('creates a planned project with the next code', async () => {
     const service: FakeProjectService = new FakeProjectService([makeProject()]);
     await show(service);
-    await user.click(screen.getByRole('button', { name: 'New project' }));
+    await user.click(screen.getByRole('button', { name: 'Add project' }));
     const panel: HTMLElement = await screen.findByRole('dialog', { name: 'New project' });
     const code = await within(panel).findByLabelText('Project ID') as HTMLInputElement;
     expect(code.value).toMatch(/^PRJ-\d{4}-022$/);
@@ -92,6 +168,6 @@ describe('Projects', () => {
     const service: FakeProjectService = new FakeProjectService([makeProject()]);
     service.permissions = { canAdd: false, canEdit: false, canDelete: false };
     await show(service);
-    expect(screen.queryByRole('button', { name: /New project|Edit|Delete/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Add project|Edit|Delete/ })).toBeNull();
   });
 });

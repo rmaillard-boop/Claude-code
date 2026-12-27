@@ -88,3 +88,9 @@ export function projectLink(url: string, projectCode: string): string {
   params.set('ProjectID', projectCode);
   return `${path}?${params}${hash ? `#${hash}` : ''}`;
 }
+
+/** Builds links to another page for one project, or for all of them when the code is empty. */
+export function projectHref(url: string | undefined): ((projectCode: string) => string) | undefined {
+  const address: string | undefined = safeUrl(url);
+  return address === undefined ? undefined : code => code ? projectLink(address, code) : address;
+}

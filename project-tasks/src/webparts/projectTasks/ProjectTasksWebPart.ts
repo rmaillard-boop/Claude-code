@@ -1,7 +1,7 @@
 import * as React from 'react';
 import * as strings from 'ProjectTasksWebPartStrings';
 import { type IListWebPartProps, type IListWebPartText, type IPageContext, ListWebPart } from '../../shared/ListWebPart';
-import { safeUrl } from '../../shared/records';
+import { projectHref, safeUrl } from '../../shared/records';
 import { ProjectTasks } from './components/ProjectTasks';
 import { SharePointTaskService } from './services/SharePointTaskService';
 
@@ -26,7 +26,7 @@ export default class ProjectTasksWebPart extends ListWebPart<IProjectTasksWebPar
       ...page,
       service,
       dashboardUrl: safeUrl(this.properties.dashboardUrl),
-      timeEntryUrl: safeUrl(this.properties.timeEntryUrl)
+      timeEntryHref: projectHref(this.properties.timeEntryUrl)
     });
   }
 }

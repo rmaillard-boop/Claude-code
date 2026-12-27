@@ -1,4 +1,4 @@
-import { isPastEnd, matchesSummary, nextCode, validate } from '../model/projects';
+import { flagsOf, matchesAttention, matchesSearch, nextCode, sortRegister, statusesOf, validate } from '../model/projects';
 import { makeProject } from './fakes';
 
 const TODAY: string = '2026-12-25';
@@ -11,16 +11,46 @@ describe('project rules', () => {
     expect(codes('PRJ-2030-999')).toBe('PRJ-2030-1000');
   });
 
-  it('flags only open projects as past their end date', () => {
-    expect(isPastEnd(makeProject({ endDate: '2026-12-24' }), TODAY)).toBe(true);
-    expect(isPastEnd(makeProject({ endDate: TODAY }), TODAY)).toBe(false);
-    expect(isPastEnd(makeProject({ endDate: '' }), TODAY)).toBe(false);
-    expect(isPastEnd(makeProject({ endDate: '2026-12-24', status: 'Completed' }), TODAY)).toBe(false);
+  it('flags open projects by status and end date', () => {
+    const flags = (endDate: string, status: string = 'In Progress'): string[] => flagsOf(makeProject({ endDate, status }), TODAY);
+    expect(flags('2026-12-24')).toEqual(['overdue']);
+    expect(flags(TODAY)).toEqual(['dueSoon']);
+    expect(flags('2027-01-24')).toEqual(['dueSoon']);
+    expect(flags('2027-01-25')).toEqual([]);
+    expect(flags('')).toEqual(['noEndDate']);
+    expect(flags('2026-12-24', 'On Hold')).toEqual(['overdue', 'onHold']);
+    expect(flags('2026-12-24', 'Completed')).toEqual([]);
+    expect(flags('', 'Cancelled')).toEqual([]);
+    expect(flags('', 'Bidding')).toEqual(['noEndDate']);
   });
 
-  it('counts a status it doesn\'t know as open', () => {
-    expect(matchesSummary(makeProject({ status: 'Bidding' }), 'open', TODAY)).toBe(true);
-    expect(matchesSummary(makeProject({ status: 'Cancelled' }), 'open', TODAY)).toBe(false);
+  it('matches one flag, any flag, or everything', () => {
+    const held = makeProject({ status: 'On Hold' });
+    expect(matchesAttention(held, 'any', TODAY)).toBe(true);
+    expect(matchesAttention(held, 'overdue', TODAY)).toBe(false);
+    expect(matchesAttention(makeProject(), 'any', TODAY)).toBe(false);
+    expect(matchesAttention(makeProject(), '', TODAY)).toBe(true);
+  });
+
+  it('searches the name, ID, type and manager', () => {
+    ['harbor ROOF', '2030-021', 'repair', 'kim'].forEach(text => expect(matchesSearch(makeProject(), text)).toBe(true));
+    expect(matchesSearch(makeProject(), 'Fixed Price')).toBe(false);
+  });
+
+  it('puts flagged projects first, then the earliest end date, then the name', () => {
+    const sorted = sortRegister([
+      makeProject({ name: 'B', endDate: '2027-06-01' }),
+      makeProject({ name: 'No end', endDate: '' }),
+      makeProject({ name: 'Done', endDate: '2020-01-01', status: 'Completed' }),
+      makeProject({ name: 'A', endDate: '2027-06-01' }),
+      makeProject({ name: 'Late', endDate: '2026-12-01' })
+    ], TODAY);
+    expect(sorted.map(p => p.name)).toEqual(['Late', 'No end', 'Done', 'A', 'B']);
+  });
+
+  it('lists statuses in dashboard order, with unknown ones last', () => {
+    expect(statusesOf(['Bidding', 'Completed', 'Planned', 'In Progress', 'Planned'].map(status => makeProject({ status }))))
+      .toEqual(['In Progress', 'Planned', 'Completed', 'Bidding']);
   });
 
   it('refuses a taken code, reversed dates, negative budgets and missing values', () => {

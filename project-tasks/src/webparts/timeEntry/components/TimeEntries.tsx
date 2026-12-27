@@ -6,7 +6,7 @@ import { MessageBar, MessageBarType } from '@fluentui/react/lib/MessageBar';
 import { Spinner } from '@fluentui/react/lib/Spinner';
 import { DeleteDialog } from '../../../shared/DeleteDialog';
 import type { IPageContext } from '../../../shared/ListWebPart';
-import { formatDate, formatHours, formatMoney, type IPermissions, projectLink, todayIso } from '../../../shared/records';
+import { formatDate, formatHours, formatMoney, type IPermissions, todayIso } from '../../../shared/records';
 import styles from '../../../shared/Records.module.scss';
 import { formatMonth, type ITimeEntry, type ITimeFilter, type ITotals, recentMonths, sumEntries } from '../model/timeEntries';
 import type { IProjectOption, ITimeOptions, ITimeService } from '../services/ITimeService';
@@ -14,7 +14,9 @@ import { TimePanel } from './TimePanel';
 
 export interface ITimeEntriesProps extends IPageContext {
   service: ITimeService;
-  projectsUrl?: string;
+  dashboardUrl?: string;
+  /** The address of a project, or of all projects when the code is empty. */
+  projectsHref?: (projectCode: string) => string;
 }
 
 const PAGE_SIZE: number = 100;
@@ -28,7 +30,7 @@ interface ISetup {
 type Editing = { entryId: number | undefined } | undefined;
 
 export function TimeEntries(props: ITimeEntriesProps): React.ReactElement {
-  const { service, initialProject, listUrl, projectsUrl } = props;
+  const { service, initialProject, listUrl, dashboardUrl, projectsHref } = props;
   const [setup, setSetup] = React.useState<ISetup>();
   const [filter, setFilter] = React.useState<ITimeFilter>();
   const [unknownProject, setUnknownProject] = React.useState('');
@@ -135,8 +137,9 @@ export function TimeEntries(props: ITimeEntriesProps): React.ReactElement {
           <p className={styles.subtitle}>Enter and correct hours by month, project or employee.</p>
         </div>
         <nav className={styles.actions} aria-label="Time entry actions">
-          {projectsUrl &&
-            <a href={selectedProject ? projectLink(projectsUrl, selectedProject.code) : projectsUrl} data-interception="off">
+          {dashboardUrl && <a href={dashboardUrl} data-interception="off">Back to Project Dashboard</a>}
+          {projectsHref &&
+            <a href={projectsHref(selectedProject ? selectedProject.code : '')} data-interception="off">
               {selectedProject ? `Back to ${selectedProject.code}` : 'Projects'}
             </a>}
           {canAdd && <PrimaryButton text="New entry" onClick={() => setEditing({ entryId: undefined })} />}

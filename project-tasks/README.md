@@ -1,6 +1,8 @@
-# Projects, Project Tasks and Time Entry web parts
+# Projects web part
 
-SharePoint Framework 1.24.2 web parts that create, edit and delete items in three related lists.
+A SharePoint Framework 1.24.2 web part that creates, edits and deletes projects, project tasks and time entries.
+**Projects** opens on a dashboard, and shows a project's tasks and time in the same browser tab.
+**Project Tasks** and **Time Entry** are also in the package as separate web parts, for pages that already use them.
 They call the SharePoint REST API as the signed-in user, so list permissions apply and no API approval is needed.
 
 ## Build
@@ -18,16 +20,16 @@ npm run build
 ## Deploy
 
 1. Upload `project-tasks.sppkg` to the tenant app catalog and enable it. To limit it to one site, don't add it to all sites. Add the app from that site's contents instead.
-2. Add **Projects**, **Project Tasks** or **Time Entry** to a page. Use a one-column section.
-3. Link to one project with `?ProjectID=PRJ-1001` (project code) or `?ProjectID=21` (Projects item ID). All three accept it.
+2. Add **Projects** to a page. Use a one-column section.
+3. Link to one project with `?ProjectID=PRJ-1001` (project code) or `?ProjectID=21` (Projects item ID). To open its tasks or time directly, end the page address with `#/tasks/PRJ-1001` or `#/time/PRJ-1001`.
 
 For an update, raise `version` in `config/package-solution.json` before building.
 
 ## Settings
 
-| Web part | List used by default | Links |
+| Web part | Lists used by default | Links |
 | --- | --- | --- |
-| Projects | `/Lists/Projects` | Project Tasks page, Time Entry page |
+| Projects | `/Lists/Projects`, `/Lists/Project Task`, `/Lists/TimeEntry` | None. It has its own screens |
 | Project Tasks | `/Lists/Project Task` | Project dashboard, Time Entry page |
 | Time Entry | `/Lists/TimeEntry` | Projects page |
 
@@ -37,6 +39,8 @@ Internal column names are at the top of each `SharePoint*Service.ts`. On Time En
 
 ## Behavior to know about
 
+- **Dashboard totals** count within the search and manager filters. The chart, flags and register follow all four filters.
+- **A tasks or time list that can't be opened** only affects its own screen.
 - **Edits** send only changed columns, with the ETag that was read. If someone else saved first, nothing is overwritten and the panel shows their changes.
 - **Deletes** go to the site recycle bin. SharePoint's `recycle()` ignores ETags, so the version is checked just before the call.
 - **Required columns** are checked in the web part, because SharePoint's REST API accepts an update that empties one.

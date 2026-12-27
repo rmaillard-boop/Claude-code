@@ -1,7 +1,7 @@
 import * as React from 'react';
 import * as strings from 'TimeEntryWebPartStrings';
 import { type IListWebPartProps, type IListWebPartText, type IPageContext, ListWebPart } from '../../shared/ListWebPart';
-import { safeUrl } from '../../shared/records';
+import { projectHref } from '../../shared/records';
 import { TimeEntries } from './components/TimeEntries';
 import { SharePointTimeService } from './services/SharePointTimeService';
 
@@ -21,6 +21,6 @@ export default class TimeEntryWebPart extends ListWebPart<ITimeEntryWebPartProps
 
   protected connect(webUrl: string, listId: string): (page: IPageContext) => React.ReactElement {
     const service: SharePointTimeService = new SharePointTimeService(this.context.spHttpClient, webUrl, listId);
-    return page => React.createElement(TimeEntries, { ...page, service, projectsUrl: safeUrl(this.properties.projectsUrl) });
+    return page => React.createElement(TimeEntries, { ...page, service, projectsHref: projectHref(this.properties.projectsUrl) });
   }
 }
