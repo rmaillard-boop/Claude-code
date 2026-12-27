@@ -10,8 +10,8 @@ import { FakeProjectService, makeProject } from './fakes';
 setIconOptions({ disableWarnings: true });
 const user = userEvent.setup();
 
-const TASKS = { service: new FakeTaskService([makeTask()]), listUrl: 'https://contoso.example/Lists/Tasks' };
-const TIME = { service: new FakeTimeService([makeEntry()]), listUrl: 'https://contoso.example/Lists/TimeEntry' };
+const TASKS = new FakeTaskService([makeTask()]);
+const TIME = new FakeTimeService([makeEntry()]);
 
 async function show(service: FakeProjectService, props: Partial<IProjectsAppProps> = {}): Promise<void> {
   render(<ProjectsApp
@@ -19,7 +19,6 @@ async function show(service: FakeProjectService, props: Partial<IProjectsAppProp
     tasks={TASKS}
     time={TIME}
     initialProject=""
-    listUrl="https://contoso.example/Lists/Projects"
     {...props}
   />);
   await screen.findByRole('button', { name: /All projects/ });
@@ -55,6 +54,13 @@ describe('Projects', () => {
     expect(codes()).toEqual(['PRJ-2029-002', 'PRJ-2029-003', 'PRJ-2030-021', 'PRJ-2028-001']);
     expect(['All projects', 'In progress', 'Completed', 'Needs attention'].map(name => card(name).textContent))
       .toEqual(['4All projects', '2In progress', '1Completed', '2Needs attention']);
+  });
+
+  it('orders the row actions Edit, Delete, Tasks, Activities', async () => {
+    await show(new FakeProjectService([makeProject()]));
+    const cells: HTMLElement[] = within(screen.getAllByRole('row')[1]).getAllByRole('cell');
+    expect(Array.from(cells[cells.length - 1].querySelectorAll('a, button')).map(e => e.textContent))
+      .toEqual(['Edit', 'Delete', 'Tasks', 'Activities']);
   });
 
   it('counts the cards within the search and manager, and sets the other filters from them', async () => {
@@ -97,12 +103,32 @@ describe('Projects', () => {
     expect(await screen.findByText('Inspect flashing')).toBeTruthy();
     expect(screen.queryByText('Project Dashboard')).toBeNull();
     expect(document.activeElement?.contains(screen.getByRole('heading', { name: 'Project Tasks' }))).toBe(true);
-    await goTo(screen.getByRole('link', { name: 'Time Entry' }).getAttribute('href')!);
+    await goTo(screen.getByRole('link', { name: 'Activities' }).getAttribute('href')!);
     expect(await screen.findByRole('rowheader', { name: /Dec 10, 2026/ })).toBeTruthy();
-    expect(TIME.service.filters[TIME.service.filters.length - 1]).toMatchObject({ projectId: 21, month: '' });
+    expect(TIME.filters[TIME.filters.length - 1]).toMatchObject({ projectId: 21, month: '' });
     await goTo(screen.getByRole('link', { name: 'Back to Project Dashboard' }).getAttribute('href')!);
     await screen.findByRole('button', { name: /All projects/ });
     expect(codes()).toEqual(['PRJ-1001']);
+  });
+
+  it('has no link that leaves the page, on any screen or form', async () => {
+    await show(new FakeProjectService([makeProject({ code: 'PRJ-1001' })]));
+    const expectInPageLinks = (): void => Array.from(document.querySelectorAll('a')).forEach(link => {
+      expect(link.getAttribute('href')).toMatch(/^#\//);
+      expect(link.getAttribute('target')).toBeNull();
+    });
+    await user.click(screen.getByRole('button', { name: 'Edit PRJ-1001' }));
+    await screen.findByLabelText('Project Name');
+    expectInPageLinks();
+    for (const [hash, edit, field] of [
+      ['#/tasks/PRJ-1001', 'Edit Inspect flashing', 'Task Name'],
+      ['#/activities/PRJ-1001', /^Edit Kim Park/, /Regular/]
+    ] as [string, string | RegExp, string | RegExp][]) {
+      await goTo(hash);
+      await user.click(await screen.findByRole('button', { name: edit }));
+      await within(await screen.findByRole('dialog')).findByLabelText(field);
+      expectInPageLinks();
+    }
   });
 
   it('still shows the dashboard when another list can\'t be opened', async () => {

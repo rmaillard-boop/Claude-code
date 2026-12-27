@@ -29,8 +29,6 @@ export interface IListWebPartText {
 export interface IPageContext {
   /** Project code or Projects item ID from the page URL. */
   initialProject: string;
-  /** Absolute URL of the list folder, without a trailing slash. */
-  listUrl: string;
 }
 
 /** Another list that the web part uses. */
@@ -42,18 +40,12 @@ export interface IOtherList {
   defaultText: string;
 }
 
-export interface IConnectedList {
-  id: string;
-  url: string;
-}
-
 interface IListInfo {
   Id: string;
   Title: string;
-  RootFolder: { ServerRelativeUrl: string };
 }
 
-const LIST_FIELDS: string = '$select=Id,Title,RootFolder/ServerRelativeUrl&$expand=RootFolder';
+const LIST_FIELDS: string = '$select=Id,Title';
 
 /** A web part for one list, and any others it needs. It finds the list by address or ID, so renaming the list is safe. */
 export abstract class ListWebPart<P extends IListWebPartProps> extends BaseClientSideWebPart<P> {
@@ -70,9 +62,9 @@ export abstract class ListWebPart<P extends IListWebPartProps> extends BaseClien
 
   /**
    * Creates the services once, and returns a function that renders with them.
-   * `others` follows `otherLists`, and has undefined for a list that couldn't be opened.
+   * `otherListIds` follows `otherLists`, and has undefined for a list that couldn't be opened.
    */
-  protected abstract connect(webUrl: string, listId: string, others: (IConnectedList | undefined)[]): (page: IPageContext) => React.ReactElement;
+  protected abstract connect(webUrl: string, listId: string, otherListIds: (string | undefined)[]): (page: IPageContext) => React.ReactElement;
 
   public render(): void {
     if (!this._root) this._root = createRoot(this.domElement);
@@ -81,8 +73,7 @@ export abstract class ListWebPart<P extends IListWebPartProps> extends BaseClien
       return;
     }
     this._root.render(React.createElement(React.Fragment, { key: this._connections }, this._content({
-      initialProject: new URLSearchParams(window.location.search).get('ProjectID') || '',
-      listUrl: urlOf(this._list)
+      initialProject: new URLSearchParams(window.location.search).get('ProjectID') || ''
     })));
   }
 
@@ -151,7 +142,7 @@ export abstract class ListWebPart<P extends IListWebPartProps> extends BaseClien
     ]);
     this._list = list;
     this._content = list && this.connect(this.context.pageContext.web.absoluteUrl, list.Id,
-      others.map(other => other && { id: other.Id, url: urlOf(other) }));
+      others.map(other => other && other.Id));
     this._connections++;
   }
 
@@ -170,8 +161,4 @@ export abstract class ListWebPart<P extends IListWebPartProps> extends BaseClien
     );
     return response.ok ? response.json() : undefined;
   }
-}
-
-function urlOf(list: IListInfo): string {
-  return window.location.origin + encodeURI(list.RootFolder.ServerRelativeUrl);
 }

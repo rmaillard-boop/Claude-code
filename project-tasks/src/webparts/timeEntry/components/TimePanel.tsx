@@ -21,7 +21,6 @@ export interface ITimePanelProps {
   /** Preselected on a new entry. */
   projectId: number | undefined;
   employeeId: number | undefined;
-  listUrl: string;
   onSaved: (message: string) => void;
   /** An entry was added and the panel stays open. */
   onAdded: () => void;
@@ -37,7 +36,7 @@ const NO_HOURS: Pick<ITimeFields, 'regular' | 'overtime' | 'travel' | 'billable'
 };
 
 export function TimePanel(props: ITimePanelProps): React.ReactElement {
-  const { service, entryId, projectId, employeeId, listUrl, onSaved, onAdded, onDismiss } = props;
+  const { service, entryId, projectId, employeeId, onSaved, onAdded, onDismiss } = props;
 
   const loadOptions = React.useCallback(() => service.getOptions(), [service]);
   const load = React.useCallback((id: number) => service.getEntry(id), [service]);
@@ -87,7 +86,6 @@ export function TimePanel(props: ITimePanelProps): React.ReactElement {
       noun="time entry"
       labels={FIELD_LABELS}
       itemId={entryId}
-      listUrl={listUrl}
       loadOptions={loadOptions}
       load={load}
       startNew={() => ({ date: todayIso(), projectId, employeeId, ...NO_HOURS })}

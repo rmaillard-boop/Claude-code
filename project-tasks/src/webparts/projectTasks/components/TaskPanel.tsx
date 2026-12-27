@@ -20,7 +20,6 @@ export interface ITaskPanelProps {
   taskId: number | undefined;
   /** Project code or item ID to preselect on a new task. */
   project: string;
-  listUrl: string;
   onSaved: (message: string) => void;
   onDismiss: () => void;
 }
@@ -41,7 +40,7 @@ const EMPTY: ITaskFields = {
 };
 
 export function TaskPanel(props: ITaskPanelProps): React.ReactElement {
-  const { service, tasks, taskId, project, listUrl, onSaved, onDismiss } = props;
+  const { service, tasks, taskId, project, onSaved, onDismiss } = props;
 
   const loadOptions = React.useCallback(() => service.getFormOptions(), [service]);
   const load = React.useCallback(async (id: number): Promise<IVersion<ITaskFields>> => {
@@ -96,7 +95,6 @@ export function TaskPanel(props: ITaskPanelProps): React.ReactElement {
       noun="task"
       labels={FIELD_LABELS}
       itemId={taskId}
-      listUrl={listUrl}
       loadOptions={loadOptions}
       load={load}
       startNew={startNew}

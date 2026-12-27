@@ -2,7 +2,6 @@ import * as React from 'react';
 import { DefaultButton, PrimaryButton } from '@fluentui/react/lib/Button';
 import { ComboBox, type IComboBoxOption } from '@fluentui/react/lib/ComboBox';
 import { Dropdown } from '@fluentui/react/lib/Dropdown';
-import { Link } from '@fluentui/react/lib/Link';
 import { MessageBar, MessageBarType } from '@fluentui/react/lib/MessageBar';
 import { Panel, PanelType } from '@fluentui/react/lib/Panel';
 import { Spinner } from '@fluentui/react/lib/Spinner';
@@ -38,7 +37,6 @@ export interface IRecordPanelProps<F, O extends { required: (keyof F)[] }> {
   labels: Record<keyof F, string>;
   /** The record to edit. Leave it out to create one. */
   itemId: number | undefined;
-  listUrl: string;
   /** Must be stable between renders, like `load`. */
   loadOptions: () => Promise<O>;
   load: (id: number) => Promise<IVersion<F>>;
@@ -72,7 +70,7 @@ export function employeeChoices(employees: IEmployeeOption[], ...current: (numbe
 }
 
 export function RecordPanel<F extends object, O extends { required: (keyof F)[] }>(props: IRecordPanelProps<F, O>): React.ReactElement {
-  const { noun, labels, itemId, listUrl, loadOptions, load, onSaved, onDismiss, another } = props;
+  const { noun, labels, itemId, loadOptions, load, onSaved, onDismiss, another } = props;
   const keys = Object.keys(labels) as (keyof F)[];
   const [options, setOptions] = React.useState<O>();
   const [original, setOriginal] = React.useState<F>({} as F);
@@ -318,10 +316,6 @@ export function RecordPanel<F extends object, O extends { required: (keyof F)[] 
         // A disabled fieldset doesn't stop Fluent's custom controls, so inert covers those too.
         ? <div className={styles.form} ref={node => { if (node) node.toggleAttribute('inert', locked); }}>
           {renderForm(options)}
-          {itemId !== undefined &&
-            <Link href={`${listUrl}/DispForm.aspx?ID=${itemId}`} target="_blank" rel="noreferrer" data-interception="off">
-              Open in SharePoint for attachments and version history
-            </Link>}
         </div>
         : !message && <Spinner label="Loading" className={styles.loading} />}
     </Panel>

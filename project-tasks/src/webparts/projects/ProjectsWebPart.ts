@@ -1,7 +1,6 @@
 import * as React from 'react';
 import * as strings from 'ProjectsWebPartStrings';
 import {
-  type IConnectedList,
   type IListWebPartProps,
   type IListWebPartText,
   type IOtherList,
@@ -33,12 +32,12 @@ export default class ProjectsWebPart extends ListWebPart<IProjectsWebPartProps> 
   ];
 
   protected connect(
-    webUrl: string, listId: string, [tasksList, timeList]: (IConnectedList | undefined)[]
+    webUrl: string, listId: string, [tasksListId, timeListId]: (string | undefined)[]
   ): (page: IPageContext) => React.ReactElement {
     const client = this.context.spHttpClient;
     const projects: SharePointProjectService = new SharePointProjectService(client, webUrl, listId);
-    const tasks = tasksList && { service: new SharePointTaskService(client, webUrl, tasksList.id), listUrl: tasksList.url };
-    const time = timeList && { service: new SharePointTimeService(client, webUrl, timeList.id), listUrl: timeList.url };
+    const tasks = tasksListId ? new SharePointTaskService(client, webUrl, tasksListId) : undefined;
+    const time = timeListId ? new SharePointTimeService(client, webUrl, timeListId) : undefined;
     return page => React.createElement(ProjectsApp, { ...page, projects, tasks, time });
   }
 }

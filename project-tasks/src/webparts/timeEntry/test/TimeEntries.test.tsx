@@ -14,7 +14,7 @@ const TODAY: string = todayIso();
 const MONTH: string = TODAY.slice(0, 7);
 
 async function show(service: FakeTimeService, initialProject: string = ''): Promise<void> {
-  render(<TimeEntries service={service} initialProject={initialProject} listUrl="https://contoso.example/Lists/TimeEntry" projectsHref={projectHref('/SitePages/Projects.aspx')} />);
+  render(<TimeEntries service={service} initialProject={initialProject} projectsHref={projectHref('/SitePages/Projects.aspx')} />);
   await screen.findByText(/^\d+ (entry|entries)/);
 }
 

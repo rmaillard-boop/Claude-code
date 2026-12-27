@@ -30,7 +30,7 @@ interface ISetup {
 type Editing = { entryId: number | undefined } | undefined;
 
 export function TimeEntries(props: ITimeEntriesProps): React.ReactElement {
-  const { service, initialProject, listUrl, dashboardUrl, projectsHref } = props;
+  const { service, initialProject, dashboardUrl, projectsHref } = props;
   const [setup, setSetup] = React.useState<ISetup>();
   const [filter, setFilter] = React.useState<ITimeFilter>();
   const [unknownProject, setUnknownProject] = React.useState('');
@@ -130,13 +130,13 @@ export function TimeEntries(props: ITimeEntriesProps): React.ReactElement {
     />;
 
   return (
-    <section className={styles.root} aria-label="Time Entry">
+    <section className={styles.root} aria-label="Activities">
       <header className={styles.header}>
         <div>
-          <h2 className={styles.title}>Time Entry</h2>
+          <h2 className={styles.title}>Activities</h2>
           <p className={styles.subtitle}>Enter and correct hours by month, project or employee.</p>
         </div>
-        <nav className={styles.actions} aria-label="Time entry actions">
+        <nav className={styles.actions} aria-label="Activity actions">
           {dashboardUrl && <a href={dashboardUrl} data-interception="off">Back to Project Dashboard</a>}
           {projectsHref &&
             <a href={projectsHref(selectedProject ? selectedProject.code : '')} data-interception="off">
@@ -254,7 +254,6 @@ export function TimeEntries(props: ITimeEntriesProps): React.ReactElement {
           entryId={editing.entryId}
           projectId={filter.projectId}
           employeeId={filter.employeeId}
-          listUrl={listUrl}
           onSaved={onChanged}
           onAdded={reload}
           onDismiss={closePanel}

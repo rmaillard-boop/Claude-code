@@ -1,9 +1,9 @@
-import { DASHBOARD_HREF, parseRoute, tasksHref, timeHref } from '../model/routes';
+import { DASHBOARD_HREF, parseRoute, tasksHref, activitiesHref } from '../model/routes';
 
 describe('routes', () => {
   it('reads back the links it makes, including unusual codes', () => {
     expect(parseRoute(tasksHref('PRJ 1/2 & #3'))).toEqual({ screen: 'tasks', project: 'PRJ 1/2 & #3' });
-    expect(parseRoute(timeHref(''))).toEqual({ screen: 'time', project: '' });
+    expect(parseRoute(activitiesHref(''))).toEqual({ screen: 'activities', project: '' });
     expect(parseRoute(DASHBOARD_HREF)).toEqual({ screen: 'dashboard' });
   });
 

@@ -10,13 +10,12 @@ export interface IProjectPanelProps {
   projects: IProject[];
   /** The project to edit. Leave it out to create one. */
   projectId: number | undefined;
-  listUrl: string;
   onSaved: (message: string) => void;
   onDismiss: () => void;
 }
 
 export function ProjectPanel(props: IProjectPanelProps): React.ReactElement {
-  const { service, projects, projectId, listUrl, onSaved, onDismiss } = props;
+  const { service, projects, projectId, onSaved, onDismiss } = props;
 
   const loadOptions = React.useCallback(() => service.getOptions(), [service]);
   const load = React.useCallback((id: number) => service.getProject(id), [service]);
@@ -70,7 +69,6 @@ export function ProjectPanel(props: IProjectPanelProps): React.ReactElement {
       noun="project"
       labels={FIELD_LABELS}
       itemId={projectId}
-      listUrl={listUrl}
       loadOptions={loadOptions}
       load={load}
       startNew={startNew}

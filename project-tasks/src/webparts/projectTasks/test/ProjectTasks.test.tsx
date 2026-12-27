@@ -10,7 +10,7 @@ setIconOptions({ disableWarnings: true });
 const user = userEvent.setup();
 
 async function show(service: FakeTaskService, initialProject: string = ''): Promise<void> {
-  render(<ProjectTasks service={service} initialProject={initialProject} listUrl="https://contoso.example/Lists/Tasks" />);
+  render(<ProjectTasks service={service} initialProject={initialProject} />);
   await screen.findByText('All tasks');
 }
 
@@ -161,7 +161,7 @@ describe('ProjectTasks', () => {
   it('shows a load failure and recovers', async () => {
     const service: FakeTaskService = new FakeTaskService([makeTask()]);
     service.failNext = 'SharePoint is busy.';
-    render(<ProjectTasks service={service} initialProject="" listUrl="" />);
+    render(<ProjectTasks service={service} initialProject="" />);
     await user.click(await screen.findByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('Inspect flashing')).toBeTruthy();
   });

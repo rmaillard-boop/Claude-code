@@ -275,6 +275,70 @@
   text-align: center;
 }
 
+// The Projects web part shows its screens in the dashboard's colors instead of the site theme's.
+.navy {
+  outline: none;
+
+  .root {
+    --pt-accent: #0b6e99;
+    --pt-accent-dark: #0b5c80;
+    --pt-border: #d5e0ea;
+    --pt-highlight: #e3f3ff;
+    --pt-subtle: #52667a;
+    --pt-surface: #fff;
+    --pt-text: #17283c;
+
+    background: #f2f6fa;
+    border-top: 0;
+    margin: 0 auto;
+    max-width: 1280px;
+    padding: 16px;
+  }
+
+  .header {
+    background: #102e47;
+    border-radius: 16px;
+    color: #fff;
+    margin-bottom: 16px;
+    padding: 20px 24px;
+  }
+
+  .subtitle,
+  .actions a {
+    color: #fff;
+  }
+
+  .actions a:focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: 2px;
+  }
+
+  .actions button {
+    background: #e3f3ff;
+    border-color: transparent;
+    color: #17283c;
+
+    &:hover {
+      background: #fff;
+    }
+  }
+
+  .summary,
+  .totals div {
+    border-radius: 8px;
+  }
+
+  .totals div {
+    background: var(--pt-surface);
+  }
+
+  .group,
+  .empty {
+    background: var(--pt-surface);
+    border-radius: 16px;
+  }
+}
+
 // In a narrow page column, each row becomes a block with its own labels.
 @container (max-width: 760px) {
   .filters {

@@ -1,30 +1,43 @@
 import * as React from 'react';
+import { createTheme, type ITheme, ThemeProvider } from '@fluentui/react/lib/Theme';
 import type { IPageContext } from '../../../shared/ListWebPart';
+import styles from '../../../shared/Records.module.scss';
 import { ProjectTasks } from '../../projectTasks/components/ProjectTasks';
 import type { ITaskService } from '../../projectTasks/services/ITaskService';
 import { TimeEntries } from '../../timeEntry/components/TimeEntries';
 import type { ITimeService } from '../../timeEntry/services/ITimeService';
 import { type IProjectFilter, NO_FILTER } from '../model/projects';
-import { DASHBOARD_HREF, parseRoute, type Route, timeHref } from '../model/routes';
+import { DASHBOARD_HREF, parseRoute, type Route, activitiesHref } from '../model/routes';
 import type { IProjectService } from '../services/IProjectService';
 import { Dashboard } from './Dashboard';
-
-/** One list's service, and the list's address. */
-export interface IScreenSource<S> {
-  service: S;
-  listUrl: string;
-}
 
 export interface IProjectsAppProps extends IPageContext {
   projects: IProjectService;
   /** Undefined when the list couldn't be opened. */
-  tasks: IScreenSource<ITaskService> | undefined;
-  time: IScreenSource<ITimeService> | undefined;
+  tasks: ITaskService | undefined;
+  time: ITimeService | undefined;
 }
+
+/** Gives Fluent's buttons, fields and side panels the dashboard's colors, whatever the site theme is. */
+const THEME: ITheme = createTheme({
+  palette: {
+    themeDarker: '#0a1e2f',
+    themeDark: '#0d263b',
+    themeDarkAlt: '#1a4263',
+    themePrimary: '#102e47',
+    themeSecondary: '#1478be',
+    themeTertiary: '#879bb0',
+    themeLight: '#c3dcee',
+    themeLighter: '#e3f3ff',
+    themeLighterAlt: '#f2f6fa',
+    neutralPrimary: '#17283c'
+  },
+  effects: { roundedCorner2: '8px' }
+});
 
 /** Shows the dashboard first, and the tasks or time of a project in its place. */
 export function ProjectsApp(props: IProjectsAppProps): React.ReactElement {
-  const { projects, tasks, time, listUrl, initialProject } = props;
+  const { projects, tasks, time, initialProject } = props;
   const [hash, setHash] = React.useState(window.location.hash);
   // The filters are kept here so that they are still set on the way back from another screen.
   const [filter, setFilter] = React.useState<IProjectFilter>({ ...NO_FILTER, search: initialProject });
@@ -47,28 +60,28 @@ export function ProjectsApp(props: IProjectsAppProps): React.ReactElement {
 
   const route: Route = parseRoute(hash);
   return (
-    <div ref={container} tabIndex={-1} style={{ outline: 'none' }}>
+    <ThemeProvider theme={THEME} applyTo="none" ref={container} tabIndex={-1} className={styles.navy}>
       {route.screen === 'dashboard' &&
-        <Dashboard service={projects} listUrl={listUrl} initialProject={initialProject} filter={filter} onFilter={setFilter} />}
+        <Dashboard service={projects} initialProject={initialProject} filter={filter} onFilter={setFilter} />}
       {route.screen === 'tasks' && (tasks
         ? <ProjectTasks
           key={route.project}
-          {...tasks}
+          service={tasks}
           initialProject={route.project}
           dashboardUrl={DASHBOARD_HREF}
-          timeEntryHref={timeHref}
+          timeEntryHref={activitiesHref}
         />
         : <Unavailable name="project tasks" />)}
-      {route.screen === 'time' && (time
-        ? <TimeEntries key={route.project} {...time} initialProject={route.project} dashboardUrl={DASHBOARD_HREF} />
+      {route.screen === 'activities' && (time
+        ? <TimeEntries key={route.project} service={time} initialProject={route.project} dashboardUrl={DASHBOARD_HREF} />
         : <Unavailable name="time entry" />)}
-    </div>
+    </ThemeProvider>
   );
 }
 
 function Unavailable({ name }: { name: string }): React.ReactElement {
   return (
-    <section aria-label="List not found">
+    <section className={styles.root} aria-label="List not found">
       <p>The {name} list couldn&apos;t be opened. You may not have access to it, or its setting in this web part may be wrong.</p>
       <a href={DASHBOARD_HREF} data-interception="off">Back to Project Dashboard</a>
     </section>

@@ -32,7 +32,7 @@ const SUMMARIES: { key: SummaryKey; label: string }[] = [
 type Editing = { mode: 'new' } | { mode: 'edit'; taskId: number } | undefined;
 
 export function ProjectTasks(props: IProjectTasksProps): React.ReactElement {
-  const { service, initialProject, listUrl, dashboardUrl, timeEntryHref } = props;
+  const { service, initialProject, dashboardUrl, timeEntryHref } = props;
   const [data, setData] = React.useState<ITaskList>();
   const [loadError, setLoadError] = React.useState('');
   const [notice, setNotice] = React.useState('');
@@ -107,7 +107,7 @@ export function ProjectTasks(props: IProjectTasksProps): React.ReactElement {
           {data && data.permissions.canAdd &&
             <PrimaryButton text="New task" onClick={() => setEditing({ mode: 'new' })} />}
           {timeEntryHref &&
-            <a href={timeEntryHref(selectedProject)} data-interception="off">Time Entry</a>}
+            <a href={timeEntryHref(selectedProject)} data-interception="off">Activities</a>}
         </nav>
       </header>
 
@@ -212,7 +212,6 @@ export function ProjectTasks(props: IProjectTasksProps): React.ReactElement {
           tasks={tasks}
           taskId={editing.mode === 'edit' ? editing.taskId : undefined}
           project={project}
-          listUrl={listUrl}
           onSaved={onChanged}
           onDismiss={closePanel}
         />}

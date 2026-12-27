@@ -21,7 +21,7 @@ npm run build
 
 1. Upload `project-tasks.sppkg` to the tenant app catalog and enable it. To limit it to one site, don't add it to all sites. Add the app from that site's contents instead.
 2. Add **Projects** to a page. Use a one-column section.
-3. Link to one project with `?ProjectID=PRJ-1001` (project code) or `?ProjectID=21` (Projects item ID). To open its tasks or time directly, end the page address with `#/tasks/PRJ-1001` or `#/time/PRJ-1001`.
+3. Link to one project with `?ProjectID=PRJ-1001` (project code) or `?ProjectID=21` (Projects item ID). To open its tasks or time directly, end the page address with `#/tasks/PRJ-1001` or `#/activities/PRJ-1001`.
 
 For an update, raise `version` in `config/package-solution.json` before building.
 

@@ -17,7 +17,7 @@ import {
   sortRegister,
   statusesOf
 } from '../model/projects';
-import { tasksHref, timeHref } from '../model/routes';
+import { tasksHref, activitiesHref } from '../model/routes';
 import type { IProjectList, IProjectService } from '../services/IProjectService';
 import styles from './Dashboard.module.scss';
 import { DeleteProjectDialog } from './DeleteProjectDialog';
@@ -25,7 +25,6 @@ import { ProjectPanel } from './ProjectPanel';
 
 export interface IDashboardProps {
   service: IProjectService;
-  listUrl: string;
   /** Project code or Projects item ID from the page URL. */
   initialProject: string;
   filter: IProjectFilter;
@@ -49,7 +48,7 @@ const BAR_CLASSES: Record<string, string> = {
 type Editing = { projectId: number | undefined } | undefined;
 
 export function Dashboard(props: IDashboardProps): React.ReactElement {
-  const { service, listUrl, initialProject, filter, onFilter } = props;
+  const { service, initialProject, filter, onFilter } = props;
   const [data, setData] = React.useState<IProjectList>();
   const [loadError, setLoadError] = React.useState('');
   const [notice, setNotice] = React.useState('');
@@ -263,10 +262,10 @@ export function Dashboard(props: IDashboardProps): React.ReactElement {
                       <div className={styles.rowActions}>
                         {canEdit &&
                           <button type="button" onClick={() => setEditing({ projectId: project.id })} aria-label={`Edit ${project.code}`}>Edit</button>}
-                        <a href={tasksHref(project.code)} data-interception="off" aria-label={`Tasks for ${project.code}`}>Tasks</a>
-                        <a href={timeHref(project.code)} data-interception="off" aria-label={`Activities for ${project.code}`}>Activities</a>
                         {canDelete &&
                           <button type="button" onClick={() => setDeleting(project)} aria-label={`Delete ${project.code}`}>Delete</button>}
+                        <a href={tasksHref(project.code)} data-interception="off" aria-label={`Tasks for ${project.code}`}>Tasks</a>
+                        <a href={activitiesHref(project.code)} data-interception="off" aria-label={`Activities for ${project.code}`}>Activities</a>
                       </div>
                     </td>
                   </tr>)}
@@ -280,7 +279,6 @@ export function Dashboard(props: IDashboardProps): React.ReactElement {
           service={service}
           projects={projects}
           projectId={editing.projectId}
-          listUrl={listUrl}
           onSaved={onChanged}
           onDismiss={closePanel}
         />}
