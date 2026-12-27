@@ -106,6 +106,11 @@
   &:empty {
     display: none;
   }
+
+  .dashboard & button {
+    background: none;
+    border: 0;
+  }
 }
 
 .panel {
@@ -168,7 +173,8 @@
   }
 }
 
-.columns {
+// Don't name a class after a CSS property, such as "columns". The production minifier renames it and the style is lost.
+.halves {
   display: grid;
   gap: 16px;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -364,7 +370,7 @@
 
 @container (max-width: 600px) {
   .filters,
-  .columns {
+  .halves {
     grid-template-columns: minmax(0, 1fr);
   }
 

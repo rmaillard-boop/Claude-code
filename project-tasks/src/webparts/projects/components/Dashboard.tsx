@@ -183,7 +183,7 @@ export function Dashboard(props: IDashboardProps): React.ReactElement {
             </button>)}
         </div>
 
-        <div className={styles.columns}>
+        <div className={styles.halves}>
           <section className={styles.panel} aria-labelledby={`${id}-status`}>
             <h3 id={`${id}-status`}>Projects by status</h3>
             {!bars.length && <p className={styles.note}>No projects match these filters.</p>}
