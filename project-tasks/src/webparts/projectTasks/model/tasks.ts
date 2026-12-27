@@ -1,3 +1,5 @@
+import { changedKeys, type Errors, requiredErrors } from '../../../shared/records';
+
 /** A task as the UI uses it. Dates are calendar dates in the site's time zone, as YYYY-MM-DD. */
 export interface ITaskFields {
   title: string;
@@ -21,7 +23,7 @@ export interface ITask extends ITaskFields {
 }
 
 export type TaskField = keyof ITaskFields;
-export type TaskErrors = Partial<Record<TaskField, string>>;
+export type TaskErrors = Errors<ITaskFields>;
 export type SummaryKey = 'all' | 'inProgress' | 'attention' | 'overdue' | 'completed';
 
 export const FIELD_LABELS: Record<TaskField, string> = {
@@ -107,18 +109,8 @@ export function groupByProject(tasks: ITask[], today: string): ITaskGroup[] {
     }));
 }
 
-/**
- * SharePoint's REST API accepts an item update that empties a required column,
- * so required columns have to be checked here.
- */
 export function validate(fields: ITaskFields, required: TaskField[]): TaskErrors {
-  const errors: TaskErrors = {};
-  required.forEach(field => {
-    const value: string | number | undefined = fields[field];
-    if (value === undefined || (typeof value === 'string' && !value.trim())) {
-      errors[field] = `${FIELD_LABELS[field]} is required.`;
-    }
-  });
+  const errors: TaskErrors = requiredErrors(fields, required, FIELD_LABELS);
   if (fields.title.length > 255) errors.title = 'Use 255 characters or fewer.';
   const percent: number | undefined = fields.percentComplete;
   if (percent !== undefined && !(percent >= 0 && percent <= 100)) {
@@ -131,11 +123,7 @@ export function validate(fields: ITaskFields, required: TaskField[]): TaskErrors
 }
 
 export function changedFields(before: ITaskFields, after: ITaskFields): TaskField[] {
-  return TASK_FIELDS.filter(field => before[field] !== after[field]);
-}
-
-export function pickFields(source: ITaskFields, fields: TaskField[]): Partial<ITaskFields> {
-  return fields.reduce<Partial<ITaskFields>>((picked, field) => ({ ...picked, [field]: source[field] }), {});
+  return changedKeys(TASK_FIELDS, before, after);
 }
 
 /** Tasks that can precede `taskId`: same project, and not already dependent on it. */
@@ -152,15 +140,4 @@ export function predecessorCandidates(tasks: ITask[], projectId: number | undefi
     return false;
   };
   return tasks.filter(t => t.projectId === projectId && !dependsOnTask(t));
-}
-
-/** Today's calendar date for the user. */
-export function todayIso(now: Date = new Date()): string {
-  const pad = (n: number): string => String(n).padStart(2, '0');
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-}
-
-export function formatDate(value: string): string {
-  if (!value) return '';
-  return new Date(`${value}T00:00:00`).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 }

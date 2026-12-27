@@ -5,21 +5,20 @@ import { MessageBar, MessageBarType } from '@fluentui/react/lib/MessageBar';
 import { SearchBox } from '@fluentui/react/lib/SearchBox';
 import { Label } from '@fluentui/react/lib/Label';
 import { Spinner } from '@fluentui/react/lib/Spinner';
+import { formatDate, todayIso } from '../../../shared/records';
+import styles from '../../../shared/Records.module.scss';
 import {
   attentionReason,
-  formatDate,
   groupByProject,
   type ITask,
   matchesProject,
   matchesSearch,
   matchesSummary,
-  type SummaryKey,
-  todayIso
+  type SummaryKey
 } from '../model/tasks';
 import type { ITaskList } from '../services/ITaskService';
 import { DeleteTaskDialog } from './DeleteTaskDialog';
 import type { IProjectTasksProps } from './IProjectTasksProps';
-import styles from './ProjectTasks.module.scss';
 import { TaskPanel } from './TaskPanel';
 
 const SUMMARIES: { key: SummaryKey; label: string }[] = [
@@ -33,7 +32,7 @@ const SUMMARIES: { key: SummaryKey; label: string }[] = [
 type Editing = { mode: 'new' } | { mode: 'edit'; taskId: number } | undefined;
 
 export function ProjectTasks(props: IProjectTasksProps): React.ReactElement {
-  const { service, initialProject, listUrl, dashboardUrl, timeEntryUrl } = props;
+  const { service, initialProject, dashboardUrl, timeEntryHref } = props;
   const [data, setData] = React.useState<ITaskList>();
   const [loadError, setLoadError] = React.useState('');
   const [notice, setNotice] = React.useState('');
@@ -97,7 +96,7 @@ export function ProjectTasks(props: IProjectTasksProps): React.ReactElement {
   };
 
   return (
-    <section className={styles.projectTasks} aria-label="Project Tasks">
+    <section className={styles.root} aria-label="Project Tasks">
       <header className={styles.header}>
         <div>
           <h2 className={styles.title}>Project Tasks</h2>
@@ -107,7 +106,8 @@ export function ProjectTasks(props: IProjectTasksProps): React.ReactElement {
           {dashboardUrl && <a href={dashboardUrl} data-interception="off">Back to Project Dashboard</a>}
           {data && data.permissions.canAdd &&
             <PrimaryButton text="New task" onClick={() => setEditing({ mode: 'new' })} />}
-          {timeEntryUrl && <a href={timeEntryUrl} data-interception="off">Time Entry</a>}
+          {timeEntryHref &&
+            <a href={timeEntryHref(selectedProject)} data-interception="off">Activities</a>}
         </nav>
       </header>
 
@@ -212,7 +212,6 @@ export function ProjectTasks(props: IProjectTasksProps): React.ReactElement {
           tasks={tasks}
           taskId={editing.mode === 'edit' ? editing.taskId : undefined}
           project={project}
-          listUrl={listUrl}
           onSaved={onChanged}
           onDismiss={closePanel}
         />}

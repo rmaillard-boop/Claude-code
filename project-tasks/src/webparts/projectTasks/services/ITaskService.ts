@@ -1,27 +1,16 @@
+import type { IEmployeeOption, IOption, IPermissions } from '../../../shared/records';
 import type { ITask, ITaskFields, TaskField } from '../model/tasks';
 
-export interface IPermissions {
-  canAdd: boolean;
-  canEdit: boolean;
-  canDelete: boolean;
-}
+export { ConflictError as TaskConflictError } from '../../../shared/records';
+export type { IPermissions } from '../../../shared/records';
 
 export interface ITaskList {
   tasks: ITask[];
   permissions: IPermissions;
 }
 
-export interface IOption {
-  id: number;
-  text: string;
-}
-
 export interface IProjectOption extends IOption {
   code: string;
-}
-
-export interface IEmployeeOption extends IOption {
-  active: boolean;
 }
 
 export interface IFormOptions {
@@ -49,12 +38,4 @@ export interface ITaskService {
   updateTask(id: number, etag: string, changes: Partial<ITaskFields>): Promise<void>;
   /** Moves the task to the site recycle bin. Rejects with TaskConflictError when it changed since `etag` was read. */
   recycleTask(id: number, etag: string): Promise<void>;
-}
-
-// instanceof on this class needs the ES2017 target in tsconfig.json. ES5 output breaks it.
-export class TaskConflictError extends Error {
-  public constructor() {
-    super('Someone else changed this task after you opened it.');
-    this.name = 'TaskConflictError';
-  }
 }

@@ -1,11 +1,9 @@
+import type { IPageContext } from '../../../shared/ListWebPart';
 import type { ITaskService } from '../services/ITaskService';
 
-export interface IProjectTasksProps {
+export interface IProjectTasksProps extends IPageContext {
   service: ITaskService;
-  /** Project code or Projects item ID from the page URL. */
-  initialProject: string;
-  /** Absolute URL of the list folder, without a trailing slash. */
-  listUrl: string;
   dashboardUrl?: string;
-  timeEntryUrl?: string;
+  /** The address of the time for a project, or for all projects when the code is empty. */
+  timeEntryHref?: (projectCode: string) => string;
 }
