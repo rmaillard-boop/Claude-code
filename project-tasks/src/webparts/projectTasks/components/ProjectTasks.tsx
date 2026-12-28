@@ -32,7 +32,7 @@ const SUMMARIES: { key: SummaryKey; label: string }[] = [
 type Editing = { mode: 'new' } | { mode: 'edit'; taskId: number } | undefined;
 
 export function ProjectTasks(props: IProjectTasksProps): React.ReactElement {
-  const { service, initialProject, dashboardUrl, timeEntryHref } = props;
+  const { service, initialProject, dashboardUrl, renderProject, timeEntryHref } = props;
   const [data, setData] = React.useState<ITaskList>();
   const [loadError, setLoadError] = React.useState('');
   const [notice, setNotice] = React.useState('');
@@ -126,6 +126,7 @@ export function ProjectTasks(props: IProjectTasksProps): React.ReactElement {
         >
           {data ? 'The list below may be out of date. ' : 'The tasks couldn\'t be loaded. '}{loadError}
         </MessageBar>}
+      {selectedProject && renderProject?.(selectedProject)}
       {!data && !loadError && <Spinner label="Loading tasks" className={styles.loading} />}
 
       {data && <>
@@ -246,7 +247,7 @@ function TaskRow({ task, today, onEdit, onDelete }: ITaskRowProps): React.ReactE
       </th>
       <td data-label="Assigned to">{task.assigneeName || 'Unassigned'}</td>
       <td data-label="Due date">{formatDate(task.dueDate) || 'None'}</td>
-      <td data-label="Status">{[task.status, task.taskStatus].filter(Boolean).join(' · ')}</td>
+      <td data-label="Status">{task.status}</td>
       <td data-label="Priority">{task.priority}</td>
       <td data-label="Progress">
         <progress max={100} value={percent} aria-label={`${name}: progress`} />

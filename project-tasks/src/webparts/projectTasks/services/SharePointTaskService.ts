@@ -15,7 +15,6 @@ const COLUMNS: ColumnMap<ITaskFields> = {
   completedDate: { name: 'CompletedDate', type: 'date' },
   percentComplete: { name: 'PercentComplete', type: 'number' },
   status: { name: 'Status', type: 'text' },
-  taskStatus: { name: 'TaskStatus', type: 'text' },
   priority: { name: 'TaskPriority', type: 'text' }
 };
 
@@ -73,12 +72,10 @@ export class SharePointTaskService implements ITaskService {
         .sort((a, b) => a.text.localeCompare(b.text)),
       employees,
       statuses: info.status.Choices || [],
-      taskStatuses: info.taskStatus.Choices || [],
       priorities: info.priority.Choices || [],
       required,
       defaults: {
         status: info.status.DefaultValue || '',
-        taskStatus: info.taskStatus.DefaultValue || '',
         priority: info.priority.DefaultValue || ''
       }
     };

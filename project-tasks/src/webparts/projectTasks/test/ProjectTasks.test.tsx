@@ -49,6 +49,16 @@ describe('ProjectTasks', () => {
     expect(screen.getByText('Inspect flashing')).toBeTruthy();
   });
 
+  it('has one status field, which offers every status', async () => {
+    await show(new FakeTaskService([makeTask()]));
+    const panel: HTMLElement = await openEditor('Inspect flashing');
+    expect(within(panel).queryByRole('combobox', { name: /Task Status/ })).toBeNull();
+    await user.click(within(panel).getByRole('combobox', { name: /^Status/ }));
+    expect((await screen.findAllByRole('option')).map(option => option.textContent)).toEqual([
+      'Not Started', 'Scheduled', 'In Progress', 'Waiting on someone else', 'On Hold', 'Deferred', 'Overdue', 'Completed'
+    ]);
+  });
+
   it('creates a task with the project preselected and required fields checked', async () => {
     const service: FakeTaskService = new FakeTaskService([]);
     await show(service, 'PRJ-1002');

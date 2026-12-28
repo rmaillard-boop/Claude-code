@@ -12,7 +12,6 @@ export interface ITaskFields {
   completedDate: string;
   percentComplete: number | undefined;
   status: string;
-  taskStatus: string;
   priority: string;
 }
 
@@ -37,7 +36,6 @@ export const FIELD_LABELS: Record<TaskField, string> = {
   completedDate: 'Completed Date',
   percentComplete: '% Complete',
   status: 'Status',
-  taskStatus: 'Task Status',
   priority: 'Priority'
 };
 
@@ -49,7 +47,7 @@ const ON_HOLD: string = 'On Hold';
 const OVERDUE: string = 'Overdue';
 
 export function isCompleted(task: ITask): boolean {
-  return task.status === DONE || task.taskStatus === DONE;
+  return task.status === DONE;
 }
 
 export function isOverdue(task: ITask, today: string): boolean {
@@ -60,7 +58,7 @@ export function isOverdue(task: ITask, today: string): boolean {
 export function attentionReason(task: ITask, today: string): string | undefined {
   if (isCompleted(task)) return undefined;
   if (isOverdue(task, today)) return OVERDUE;
-  if (task.taskStatus === WAITING) return WAITING;
+  if (task.status === WAITING) return WAITING;
   if (task.status === ON_HOLD) return ON_HOLD;
   if (!task.assigneeId) return 'Unassigned';
   return undefined;
@@ -68,7 +66,7 @@ export function attentionReason(task: ITask, today: string): string | undefined 
 
 export function matchesSummary(task: ITask, key: SummaryKey, today: string): boolean {
   switch (key) {
-    case 'inProgress': return !isCompleted(task) && task.taskStatus === 'In Progress';
+    case 'inProgress': return task.status === 'In Progress';
     case 'attention': return attentionReason(task, today) !== undefined;
     case 'overdue': return isOverdue(task, today);
     case 'completed': return isCompleted(task);

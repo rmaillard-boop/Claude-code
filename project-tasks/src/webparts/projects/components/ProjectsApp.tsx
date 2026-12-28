@@ -10,6 +10,7 @@ import { type IProjectFilter, NO_FILTER } from '../model/projects';
 import { DASHBOARD_HREF, parseRoute, type Route, activitiesHref } from '../model/routes';
 import type { IProjectService } from '../services/IProjectService';
 import { Dashboard } from './Dashboard';
+import { ProjectDetails } from './ProjectDetails';
 
 export interface IProjectsAppProps extends IPageContext {
   projects: IProjectService;
@@ -69,6 +70,7 @@ export function ProjectsApp(props: IProjectsAppProps): React.ReactElement {
           service={tasks}
           initialProject={route.project}
           dashboardUrl={DASHBOARD_HREF}
+          renderProject={project => <ProjectDetails service={projects} project={project} />}
           timeEntryHref={activitiesHref}
         />
         : <Unavailable name="project tasks" />)}

@@ -14,6 +14,7 @@ export function makeProject(overrides: Partial<IProject> = {}): IProject {
     managerId: 7,
     managerName: 'Kim Park',
     estimatorId: 8,
+    estimatorName: 'Ana Ortiz',
     startDate: '2026-03-02',
     endDate: '2099-01-11',
     status: 'In Progress',
