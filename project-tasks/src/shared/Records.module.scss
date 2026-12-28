@@ -260,10 +260,28 @@
   padding-left: 20px;
 }
 
-.detail {
-  color: var(--pt-subtle);
-  display: block;
-  font-weight: 400;
+.details {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  padding: 16px;
+
+  dt {
+    color: var(--pt-subtle);
+    font-size: 12px;
+  }
+
+  dd {
+    font-weight: 600;
+    margin: 2px 0 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.missing {
+  margin: 0;
+  padding: 16px;
 }
 
 .table .amount {
@@ -343,6 +361,10 @@
 @container (max-width: 760px) {
   .filters {
     grid-template-columns: 1fr;
+  }
+
+  .details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .table thead {

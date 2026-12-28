@@ -131,6 +131,53 @@ describe('Projects', () => {
     }
   });
 
+  it('shows every field of the filtered project above the task cards, read-only', async () => {
+    window.location.hash = '#/tasks/prj-1001';
+    render(<ProjectsApp
+      projects={new FakeProjectService([makeProject({ code: 'PRJ-1001', endDate: '' }), makeProject({ id: 22, code: 'PRJ-1002', name: 'Depot refit' })])}
+      tasks={new FakeTaskService([makeTask(), makeTask({ id: 2, projectId: 22, projectCode: 'PRJ-1002' })])}
+      time={TIME}
+      initialProject=""
+    />);
+    const details: HTMLElement = await screen.findByRole('region', { name: 'Project details' });
+    expect(within(details).getAllByRole('term').map(term => `${term.textContent}: ${term.nextSibling!.textContent}`)).toEqual([
+      'Project ID: PRJ-1001', 'Project Name: Harbor roof', 'Project Type: Repair', 'Contract Type: Fixed Price',
+      'Customer Name: Harbor Trust', 'Project Manager: Kim Park', 'Estimator: Ana Ortiz',
+      'Start Date: Mar 2, 2026', 'End Date: Not set', 'Status: In Progress',
+      'Budget Revenue: $250,000', 'Budget Cost: $190,000'
+    ]);
+    expect(within(details).queryByRole('button')).toBeNull();
+    const cards: HTMLElement = await screen.findByRole('group', { name: 'Filter by progress' });
+    expect(details.compareDocumentPosition(cards)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+
+    const choose = async (option: string): Promise<void> => {
+      await user.click(screen.getByRole('combobox', { name: /^Project ID/ }));
+      await user.click(await screen.findByRole('option', { name: option }));
+    };
+    await choose('PRJ-1002');
+    expect(within(screen.getByRole('region', { name: 'Project details' })).getByText('Depot refit')).toBeTruthy();
+    await choose('All projects');
+    expect(screen.queryByRole('region', { name: 'Project details' })).toBeNull();
+  });
+
+  it('keeps the tasks usable when the project details can\'t be loaded', async () => {
+    const service: FakeProjectService = new FakeProjectService([makeProject({ code: 'PRJ-1001' })]);
+    const getProjects = jest.spyOn(service, 'getProjects').mockRejectedValueOnce(new Error('SharePoint is busy.'));
+    window.location.hash = '#/tasks/PRJ-1001';
+    render(<ProjectsApp projects={service} tasks={TASKS} time={TIME} initialProject="" />);
+    expect(await screen.findByText(/project details couldn't be loaded. SharePoint is busy/)).toBeTruthy();
+    expect(await screen.findByText('Inspect flashing')).toBeTruthy();
+    getProjects.mockRestore();
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Harbor roof')).toBeTruthy();
+  });
+
+  it('says so when the project isn\'t in the list', async () => {
+    window.location.hash = '#/tasks/PRJ-0';
+    render(<ProjectsApp projects={MIXED()} tasks={TASKS} time={TIME} initialProject="" />);
+    expect(await screen.findByText('"PRJ-0" isn\'t in the Projects list.')).toBeTruthy();
+  });
+
   it('still shows the dashboard when another list can\'t be opened', async () => {
     await show(MIXED(), { tasks: undefined });
     await goTo('#/tasks/PRJ-2030-021');

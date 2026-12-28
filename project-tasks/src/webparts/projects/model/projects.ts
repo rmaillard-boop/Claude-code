@@ -19,6 +19,7 @@ export interface IProject extends IProjectFields {
   id: number;
   customerName: string;
   managerName: string;
+  estimatorName: string;
 }
 
 export type ProjectField = keyof IProjectFields;
@@ -80,6 +81,12 @@ export function flagsOf(project: IProject, today: string): Flag[] {
   if (project.endDate && project.endDate >= today && project.endDate <= addDays(today, DUE_SOON_DAYS)) flags.push('dueSoon');
   if (!project.endDate) flags.push('noEndDate');
   return flags;
+}
+
+/** `wanted` is a project code or a Projects item ID, as in the page address. */
+export function matchesProject(project: IProject, wanted: string): boolean {
+  const value: string = wanted.trim().toLowerCase();
+  return project.code.trim().toLowerCase() === value || String(project.id) === value;
 }
 
 export function matchesSearch(project: IProject, search: string): boolean {

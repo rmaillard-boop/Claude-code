@@ -37,7 +37,7 @@ export class SharePointProjectService implements IProjectService {
 
   public constructor(client: SPHttpClient, webUrl: string, listId: string) {
     this._records = new SharePointRecords(client, webUrl, listId, COLUMNS,
-      ['Customer_x0020_Name/CustomerName', 'Project_x0020_Manager/EmployeeName']);
+      ['Customer_x0020_Name/CustomerName', 'Project_x0020_Manager/EmployeeName', 'NewEstimator/EmployeeName']);
   }
 
   public async getProjects(): Promise<IProjectList> {
@@ -115,6 +115,7 @@ function toProject(item: IItem, fields: IProjectFields): IProject {
     ...fields,
     id: item.Id,
     customerName: (item.Customer_x0020_Name as { CustomerName?: string } | undefined)?.CustomerName || '',
-    managerName: (item.Project_x0020_Manager as { EmployeeName?: string } | undefined)?.EmployeeName || ''
+    managerName: (item.Project_x0020_Manager as { EmployeeName?: string } | undefined)?.EmployeeName || '',
+    estimatorName: (item.NewEstimator as { EmployeeName?: string } | undefined)?.EmployeeName || ''
   };
 }
