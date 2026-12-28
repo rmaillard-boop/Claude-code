@@ -156,7 +156,8 @@ describe('Projects', () => {
     };
     await choose('PRJ-1002');
     expect(within(screen.getByRole('region', { name: 'Project details' })).getByText('Depot refit')).toBeTruthy();
-    await choose('All projects');
+    await goTo('#/tasks');
+    expect(await screen.findByText('Choose a project to see its tasks.')).toBeTruthy();
     expect(screen.queryByRole('region', { name: 'Project details' })).toBeNull();
   });
 

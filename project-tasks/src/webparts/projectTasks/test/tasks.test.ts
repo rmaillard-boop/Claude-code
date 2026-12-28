@@ -1,11 +1,11 @@
 import {
   attentionReason,
   changedFields,
-  groupByProject,
   type ITask,
   matchesProject,
   matchesSummary,
   predecessorCandidates,
+  sortTasks,
   validate
 } from '../model/tasks';
 import { makeTask } from './fakes';
@@ -37,18 +37,18 @@ describe('task rules', () => {
 
   it('matches a whole project code or item ID, not part of one', () => {
     const task: ITask = makeTask({ projectId: 21, projectCode: 'PRJ-1001' });
-    expect(['PRJ-1001', 'prj-1001 ', '21', ''].every(p => matchesProject(task, p))).toBe(true);
-    expect(['PRJ', '2', '1001'].some(p => matchesProject(task, p))).toBe(false);
+    expect(['PRJ-1001', 'prj-1001 ', '21'].every(p => matchesProject(task, p))).toBe(true);
+    expect(['PRJ', '2', '1001', ''].some(p => matchesProject(task, p))).toBe(false);
   });
 
-  it('groups by project with attention first and completed last', () => {
-    const groups = groupByProject([
-      makeTask({ id: 1, status: 'Completed', projectCode: 'B' }),
-      makeTask({ id: 2, dueDate: '2027-01-08', projectCode: 'B' }),
-      makeTask({ id: 3, status: 'Overdue', projectCode: 'B' }),
-      makeTask({ id: 4, projectCode: 'A' })
+  it('sorts attention first and completed last', () => {
+    const sorted: ITask[] = sortTasks([
+      makeTask({ id: 1, status: 'Completed' }),
+      makeTask({ id: 2, dueDate: '2027-01-08' }),
+      makeTask({ id: 3, status: 'Overdue' }),
+      makeTask({ id: 4, dueDate: '2027-01-07' })
     ], TODAY);
-    expect(groups.map(g => [g.projectCode, g.tasks.map(t => t.id)])).toEqual([['A', [4]], ['B', [3, 2, 1]]]);
+    expect(sorted.map(t => t.id)).toEqual([3, 4, 2, 1]);
   });
 
   it('checks required fields, range and date order', () => {
