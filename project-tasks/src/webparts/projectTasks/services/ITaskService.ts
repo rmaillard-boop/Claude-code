@@ -17,7 +17,6 @@ export interface IFormOptions {
   projects: IProjectOption[];
   employees: IEmployeeOption[];
   statuses: string[];
-  taskStatuses: string[];
   priorities: string[];
   required: TaskField[];
   defaults: Partial<ITaskFields>;

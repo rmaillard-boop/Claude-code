@@ -21,10 +21,18 @@ describe('task rules', () => {
   });
 
   it('gives a reason for each kind of task that needs attention', () => {
-    expect(attentionReason(makeTask({ status: 'On Hold', taskStatus: 'Waiting on someone else' }), TODAY)).toBe('Waiting on someone else');
+    expect(attentionReason(makeTask({ status: 'Waiting on someone else' }), TODAY)).toBe('Waiting on someone else');
     expect(attentionReason(makeTask({ status: 'On Hold' }), TODAY)).toBe('On Hold');
     expect(attentionReason(makeTask({ assigneeId: undefined }), TODAY)).toBe('Unassigned');
     expect(attentionReason(makeTask(), TODAY)).toBeUndefined();
+    expect(attentionReason(makeTask({ status: 'Deferred' }), TODAY)).toBeUndefined();
+  });
+
+  it('counts a task as in progress by its status, even when it is late', () => {
+    const late: ITask = makeTask({ status: 'In Progress', dueDate: '2026-12-24' });
+    expect(matchesSummary(late, 'inProgress', TODAY)).toBe(true);
+    expect(matchesSummary(late, 'overdue', TODAY)).toBe(true);
+    expect(matchesSummary(makeTask({ status: 'Overdue' }), 'inProgress', TODAY)).toBe(false);
   });
 
   it('matches a whole project code or item ID, not part of one', () => {

@@ -247,7 +247,7 @@ function TaskRow({ task, today, onEdit, onDelete }: ITaskRowProps): React.ReactE
       </th>
       <td data-label="Assigned to">{task.assigneeName || 'Unassigned'}</td>
       <td data-label="Due date">{formatDate(task.dueDate) || 'None'}</td>
-      <td data-label="Status">{[task.status, task.taskStatus].filter(Boolean).join(' · ')}</td>
+      <td data-label="Status">{task.status}</td>
       <td data-label="Priority">{task.priority}</td>
       <td data-label="Progress">
         <progress max={100} value={percent} aria-label={`${name}: progress`} />

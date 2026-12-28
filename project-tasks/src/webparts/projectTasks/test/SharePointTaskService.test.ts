@@ -126,7 +126,7 @@ describe('SharePointTaskService', () => {
               field('AssignedTo', { Required: true, LookupList: 'employees' }),
               field('Status', { Required: true, Choices: ['Scheduled'], DefaultValue: 'Scheduled' }),
               ...['Title', 'TaskDescription', 'Predecessors', 'StartDate', 'DueDate', 'CompletedDate', 'PercentComplete',
-                'TaskStatus', 'TaskPriority'].map(name => field(name))
+                'TaskPriority'].map(name => field(name))
             ]
           }
         };
@@ -146,7 +146,7 @@ describe('SharePointTaskService', () => {
       projects: [{ id: 21, code: 'PRJ-1', text: 'PRJ-1 - Harbor' }],
       employees: [{ id: 7, text: 'Kim', active: false }],
       required: ['projectId', 'assigneeId', 'status'],
-      defaults: { status: 'Scheduled', taskStatus: '', priority: '' }
+      defaults: { status: 'Scheduled', priority: '' }
     });
     const count: number = calls.length;
     await service.getFormOptions();

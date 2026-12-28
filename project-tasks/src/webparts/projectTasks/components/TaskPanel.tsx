@@ -35,7 +35,6 @@ const EMPTY: ITaskFields = {
   completedDate: '',
   percentComplete: undefined,
   status: '',
-  taskStatus: '',
   priority: ''
 };
 
@@ -79,7 +78,6 @@ export function TaskPanel(props: ITaskPanelProps): React.ReactElement {
       {form.lookup('assigneeId', employeeChoices(options.employees, original.assigneeId))}
       <div className={styles.pair}>
         {form.choice('status', options.statuses)}
-        {form.choice('taskStatus', options.taskStatuses)}
         {form.choice('priority', options.priorities)}
         {form.number('percentComplete', { min: 0, max: 100 })}
         {form.date('startDate')}

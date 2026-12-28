@@ -23,7 +23,6 @@ export function makeTask(overrides: Partial<ITask> = {}): ITask {
     completedDate: '',
     percentComplete: 0,
     status: 'Scheduled',
-    taskStatus: 'Not Started',
     priority: 'Normal',
     ...overrides
   };
@@ -60,11 +59,10 @@ export class FakeTaskService implements ITaskService {
         { id: 8, text: 'Ana Ortiz', active: true },
         { id: 9, text: 'Sam Lee', active: false }
       ],
-      statuses: ['Scheduled', 'In Progress', 'Overdue', 'Completed', 'On Hold'],
-      taskStatuses: ['Not Started', 'In Progress', 'Completed', 'Deferred', 'Waiting on someone else'],
+      statuses: ['Not Started', 'Scheduled', 'In Progress', 'Waiting on someone else', 'On Hold', 'Deferred', 'Overdue', 'Completed'],
       priorities: ['High', 'Normal', 'Low'],
       required: ['projectId', 'assigneeId', 'status'],
-      defaults: { status: 'Scheduled', taskStatus: 'Not Started', priority: 'Normal' }
+      defaults: { status: 'Scheduled', priority: 'Normal' }
     };
   }
 
