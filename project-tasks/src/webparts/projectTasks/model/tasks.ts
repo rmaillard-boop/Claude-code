@@ -74,37 +74,22 @@ export function matchesSummary(task: ITask, key: SummaryKey, today: string): boo
   }
 }
 
-/** `project` is a project code (PRJ-1001) or a Projects item ID (21). */
+/** `project` is a project code (PRJ-1001) or a Projects item ID (21). An empty one matches nothing. */
 export function matchesProject(task: ITask, project: string): boolean {
   const wanted: string = project.trim().toLowerCase();
-  return !wanted || task.projectCode.toLowerCase() === wanted || String(task.projectId) === wanted;
+  return !!wanted && (task.projectCode.toLowerCase() === wanted || String(task.projectId) === wanted);
 }
 
 export function matchesSearch(task: ITask, search: string): boolean {
   const wanted: string = search.trim().toLowerCase();
-  return !wanted || [task.title, task.assigneeName, task.projectCode].some(v => v.toLowerCase().includes(wanted));
+  return !wanted || [task.title, task.assigneeName].some(v => v.toLowerCase().includes(wanted));
 }
 
-export interface ITaskGroup {
-  projectCode: string;
-  tasks: ITask[];
-}
-
-export function groupByProject(tasks: ITask[], today: string): ITaskGroup[] {
-  const groups: Map<string, ITask[]> = new Map();
-  tasks.forEach(task => {
-    const group: ITask[] | undefined = groups.get(task.projectCode);
-    if (group) group.push(task);
-    else groups.set(task.projectCode, [task]);
-  });
+/** Tasks that need attention first and completed ones last, each by due date. */
+export function sortTasks(tasks: ITask[], today: string): ITask[] {
   const rank = (t: ITask): number => isCompleted(t) ? 2 : attentionReason(t, today) ? 0 : 1;
   const due = (t: ITask): string => t.dueDate || '9999-12-31';
-  return Array.from(groups.entries())
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([projectCode, items]) => ({
-      projectCode,
-      tasks: items.sort((a, b) => rank(a) - rank(b) || due(a).localeCompare(due(b)) || a.id - b.id)
-    }));
+  return [...tasks].sort((a, b) => rank(a) - rank(b) || due(a).localeCompare(due(b)) || a.id - b.id);
 }
 
 export function validate(fields: ITaskFields, required: TaskField[]): TaskErrors {

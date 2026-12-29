@@ -60,6 +60,7 @@ export function ProjectsApp(props: IProjectsAppProps): React.ReactElement {
   }, [hash]);
 
   const route: Route = parseRoute(hash);
+  const renderProject = (project: string): React.ReactNode => <ProjectDetails service={projects} project={project} />;
   return (
     <ThemeProvider theme={THEME} applyTo="none" ref={container} tabIndex={-1} className={styles.navy}>
       {route.screen === 'dashboard' &&
@@ -70,12 +71,18 @@ export function ProjectsApp(props: IProjectsAppProps): React.ReactElement {
           service={tasks}
           initialProject={route.project}
           dashboardUrl={DASHBOARD_HREF}
-          renderProject={project => <ProjectDetails service={projects} project={project} />}
+          renderProject={renderProject}
           timeEntryHref={activitiesHref}
         />
         : <Unavailable name="project tasks" />)}
       {route.screen === 'activities' && (time
-        ? <TimeEntries key={route.project} service={time} initialProject={route.project} dashboardUrl={DASHBOARD_HREF} />
+        ? <TimeEntries
+          key={route.project}
+          service={time}
+          initialProject={route.project}
+          dashboardUrl={DASHBOARD_HREF}
+          renderProject={renderProject}
+        />
         : <Unavailable name="time entry" />)}
     </ThemeProvider>
   );

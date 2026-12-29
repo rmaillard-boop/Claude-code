@@ -9,11 +9,11 @@ import { formatDate, todayIso } from '../../../shared/records';
 import styles from '../../../shared/Records.module.scss';
 import {
   attentionReason,
-  groupByProject,
   type ITask,
   matchesProject,
   matchesSearch,
   matchesSummary,
+  sortTasks,
   type SummaryKey
 } from '../model/tasks';
 import type { ITaskList } from '../services/ITaskService';
@@ -73,27 +73,21 @@ export function ProjectTasks(props: IProjectTasksProps): React.ReactElement {
   const today: string = todayIso();
   const tasks: ITask[] = data ? data.tasks : [];
   const inProject: ITask[] = tasks.filter(t => matchesProject(t, project));
-  const shown: ITask[] = inProject.filter(t => matchesSummary(t, summary, today) && matchesSearch(t, search));
-  const groups = groupByProject(shown, today);
+  const shown: ITask[] = sortTasks(inProject.filter(t => matchesSummary(t, summary, today) && matchesSearch(t, search)), today);
 
-  const projectOptions: IDropdownOption[] = [
-    { key: '', text: 'All projects' },
-    ...Array.from(new Set(tasks.map(t => t.projectCode))).filter(Boolean).sort()
-      .map(code => ({ key: code, text: code }))
-  ];
+  const projectOptions: IDropdownOption[] = Array.from(new Set(tasks.map(t => t.projectCode))).filter(Boolean).sort()
+    .map(code => ({ key: code, text: code }));
   // The URL can hold a different case, an item ID, or a project that has no tasks yet.
   const selectedProject: string = projectOptions.some(o => o.key === project)
     ? project
     : inProject.length ? inProject[0].projectCode : project;
-  if (!projectOptions.some(o => o.key === selectedProject)) {
+  if (selectedProject && !projectOptions.some(o => o.key === selectedProject)) {
     projectOptions.push({ key: selectedProject, text: selectedProject });
   }
 
-  const showAll = (): void => {
-    setProject('');
-    setSearch('');
-    setSummary('all');
-  };
+  const emptyMessage: string = !project ? 'Choose a project to see its tasks.'
+    : !inProject.length ? `No tasks found for project "${project}".`
+      : 'No tasks match these filters.';
 
   return (
     <section className={styles.root} aria-label="Project Tasks">
@@ -148,14 +142,15 @@ export function ProjectTasks(props: IProjectTasksProps): React.ReactElement {
           <Dropdown
             label="Project ID"
             options={projectOptions}
-            selectedKey={selectedProject}
+            placeholder="Choose a project"
+            selectedKey={selectedProject || null}
             onChange={(_, option) => setProject(option ? String(option.key) : '')}
           />
           <div>
             <Label htmlFor={searchId}>Search tasks</Label>
             <SearchBox
               id={searchId}
-              placeholder="Task name, assignee, or Project ID"
+              placeholder="Task name or assignee"
               value={search}
               onChange={(_, value) => setSearch(value || '')}
             />
@@ -164,21 +159,19 @@ export function ProjectTasks(props: IProjectTasksProps): React.ReactElement {
 
         <p className={styles.note} aria-live="polite">
           {shown.length} {shown.length === 1 ? 'task' : 'tasks'}
-          {groups.length > 1 && ` across ${groups.length} projects`}
         </p>
 
         {!shown.length &&
           <div className={styles.empty}>
-            <p>{project && !inProject.length ? `No tasks found for project "${project}".` : 'No tasks match these filters.'}</p>
-            <DefaultButton text="Show all tasks" onClick={showAll} />
+            <p>{emptyMessage}</p>
           </div>}
 
-        {groups.map(group =>
-          <section key={group.projectCode} className={styles.group}>
+        {shown.length > 0 &&
+          <section className={styles.group}>
             <div className={styles.groupHeader}>
-              <h3>{group.projectCode || 'No project'}</h3>
+              <h3>{selectedProject}</h3>
               <span>
-                {group.tasks.length} shown · {group.tasks.filter(t => attentionReason(t, today)).length} need attention
+                {shown.length} shown · {shown.filter(t => attentionReason(t, today)).length} need attention
               </span>
             </div>
             <table className={styles.table}>
@@ -194,7 +187,7 @@ export function ProjectTasks(props: IProjectTasksProps): React.ReactElement {
                 </tr>
               </thead>
               <tbody>
-                {group.tasks.map(task =>
+                {shown.map(task =>
                   <TaskRow
                     key={task.id}
                     task={task}
@@ -204,7 +197,7 @@ export function ProjectTasks(props: IProjectTasksProps): React.ReactElement {
                   />)}
               </tbody>
             </table>
-          </section>)}
+          </section>}
       </>}
 
       {editing &&

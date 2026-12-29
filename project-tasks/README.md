@@ -2,7 +2,8 @@
 
 A SharePoint Framework 1.24.2 web part that creates, edits and deletes projects, project tasks and time entries.
 **Projects** opens on a dashboard, and shows a project's tasks and time in the same browser tab.
-While the tasks are filtered to one project, all of that project's fields are shown above them, read-only.
+The tasks screen only lists the tasks of one project at a time.
+The tasks and activities screens show all fields of the selected project, read-only.
 **Project Tasks** and **Time Entry** are also in the package as separate web parts, for pages that already use them.
 They call the SharePoint REST API as the signed-in user, so list permissions apply and no API approval is needed.
 

@@ -156,8 +156,39 @@ describe('Projects', () => {
     };
     await choose('PRJ-1002');
     expect(within(screen.getByRole('region', { name: 'Project details' })).getByText('Depot refit')).toBeTruthy();
-    await choose('All projects');
+    await goTo('#/tasks');
+    expect(await screen.findByText('Choose a project to see its tasks.')).toBeTruthy();
     expect(screen.queryByRole('region', { name: 'Project details' })).toBeNull();
+  });
+
+  it('shows the selected project\'s details on the activities screen, and none when no project is selected', async () => {
+    window.location.hash = '#/activities';
+    render(<ProjectsApp
+      projects={new FakeProjectService([makeProject({ code: 'PRJ-1001' }), makeProject({ id: 22, code: 'PRJ-1002', name: 'Depot refit' })])}
+      tasks={TASKS}
+      time={new FakeTimeService([makeEntry()])}
+      initialProject=""
+    />);
+    const choose = async (option: string): Promise<void> => {
+      await user.click(await screen.findByRole('combobox', { name: 'Project' }));
+      await user.click(await screen.findByRole('option', { name: option }));
+    };
+    const details = (): HTMLElement | null => screen.queryByRole('region', { name: 'Project details' });
+    await screen.findByRole('combobox', { name: 'Project' });
+    expect(details()).toBeNull();
+
+    await choose('PRJ-1002 - Depot refit');
+    const shown: HTMLElement = await screen.findByRole('region', { name: 'Project details' });
+    expect(within(shown).getAllByRole('term')).toHaveLength(12);
+    expect(within(shown).getByText('Depot refit')).toBeTruthy();
+    expect(within(shown).queryByRole('button')).toBeNull();
+    await choose('PRJ-1001 - Harbor roof');
+    expect(within(details()!).getByText('Harbor roof')).toBeTruthy();
+    await choose('All projects');
+    expect(details()).toBeNull();
+
+    await goTo('#/activities/PRJ-1001');
+    expect(await screen.findByText('Harbor roof')).toBeTruthy();
   });
 
   it('keeps the tasks usable when the project details can\'t be loaded', async () => {

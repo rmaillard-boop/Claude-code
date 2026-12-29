@@ -15,6 +15,8 @@ import { TimePanel } from './TimePanel';
 export interface ITimeEntriesProps extends IPageContext {
   service: ITimeService;
   dashboardUrl?: string;
+  /** What to show above the filters while one project is selected, given its code. */
+  renderProject?: (projectCode: string) => React.ReactNode;
   /** The address of a project, or of all projects when the code is empty. */
   projectsHref?: (projectCode: string) => string;
 }
@@ -30,7 +32,7 @@ interface ISetup {
 type Editing = { entryId: number | undefined } | undefined;
 
 export function TimeEntries(props: ITimeEntriesProps): React.ReactElement {
-  const { service, initialProject, dashboardUrl, projectsHref } = props;
+  const { service, initialProject, dashboardUrl, renderProject, projectsHref } = props;
   const [setup, setSetup] = React.useState<ISetup>();
   const [filter, setFilter] = React.useState<ITimeFilter>();
   const [unknownProject, setUnknownProject] = React.useState('');
@@ -166,6 +168,7 @@ export function TimeEntries(props: ITimeEntriesProps): React.ReactElement {
           The time entries couldn&apos;t be loaded. {loadError}
         </MessageBar>}
 
+      {selectedProject && renderProject?.(selectedProject.code)}
       {setup && filter &&
         <div className={styles.timeFilters}>
           <Dropdown

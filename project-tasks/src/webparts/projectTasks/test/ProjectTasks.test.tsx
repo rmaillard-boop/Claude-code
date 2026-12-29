@@ -9,7 +9,7 @@ import { FakeTaskService, makeTask } from './fakes';
 setIconOptions({ disableWarnings: true });
 const user = userEvent.setup();
 
-async function show(service: FakeTaskService, initialProject: string = ''): Promise<void> {
+async function show(service: FakeTaskService, initialProject: string = 'PRJ-1001'): Promise<void> {
   render(<ProjectTasks service={service} initialProject={initialProject} />);
   await screen.findByText('All tasks');
 }
@@ -42,11 +42,22 @@ describe('ProjectTasks', () => {
     expect(screen.getByRole('button', { name: /1\s*All tasks/ })).toBeTruthy();
   });
 
-  it('says so when the project is unknown, and can show everything', async () => {
+  it('says so when the project is unknown, without showing other tasks', async () => {
     await show(new FakeTaskService([makeTask()]), 'PRJ-0');
     expect(screen.getByText('No tasks found for project "PRJ-0".')).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: 'Show all tasks' }));
-    expect(screen.getByText('Inspect flashing')).toBeTruthy();
+    expect(screen.queryByText('Inspect flashing')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Show all/ })).toBeNull();
+  });
+
+  it('asks for a project when none is given, and offers no way to show them all', async () => {
+    await show(new FakeTaskService([makeTask(), makeTask({ id: 2, title: 'Other', projectId: 22, projectCode: 'PRJ-1002' })]), '');
+    expect(screen.getByText('Choose a project to see its tasks.')).toBeTruthy();
+    expect(screen.queryByRole('table')).toBeNull();
+    await user.click(screen.getByRole('combobox', { name: /^Project ID/ }));
+    expect((await screen.findAllByRole('option')).map(option => option.textContent)).toEqual(['PRJ-1001', 'PRJ-1002']);
+    await user.click(screen.getByRole('option', { name: 'PRJ-1002' }));
+    expect(screen.getByText('Other')).toBeTruthy();
+    expect(screen.queryByText('Inspect flashing')).toBeNull();
   });
 
   it('has one status field, which offers every status', async () => {
@@ -171,7 +182,7 @@ describe('ProjectTasks', () => {
   it('shows a load failure and recovers', async () => {
     const service: FakeTaskService = new FakeTaskService([makeTask()]);
     service.failNext = 'SharePoint is busy.';
-    render(<ProjectTasks service={service} initialProject="" />);
+    render(<ProjectTasks service={service} initialProject="PRJ-1001" />);
     await user.click(await screen.findByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('Inspect flashing')).toBeTruthy();
   });
