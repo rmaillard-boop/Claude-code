@@ -46,6 +46,23 @@
   display: flex;
   flex-wrap: wrap;
   gap: 16px;
+
+  // Links that look like the primary button beside them.
+  a {
+    align-items: center;
+    background: var(--pt-accent);
+    border-radius: 2px;
+    box-sizing: border-box;
+    color: var(--pt-surface);
+    display: inline-flex;
+    min-height: 32px;
+    padding: 4px 20px;
+    text-decoration: none;
+
+    &:hover {
+      background: var(--pt-accent-dark);
+    }
+  }
 }
 
 .summaries {
@@ -321,8 +338,7 @@
     padding: 20px 24px;
   }
 
-  .subtitle,
-  .actions a {
+  .subtitle {
     color: #fff;
   }
 
@@ -331,6 +347,11 @@
     outline-offset: 2px;
   }
 
+  .actions a {
+    border-radius: 8px;
+  }
+
+  .actions a,
   .actions button {
     background: #e3f3ff;
     border-color: transparent;
